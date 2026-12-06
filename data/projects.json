@@ -5,11 +5,12 @@
       "id": "atom",
       "title": "آشنایی با اتم",
       "description": "یک نمونه‌ی آموزشی برای نمایش ساختار اتم و بررسی نحوه‌ی بارگذاری پروژه‌های HTML5.",
-      "category": "science",
+      "category": "science", 
       "categoryLabel": "علوم",
-      "entry": "projects/atom/index.html",
+      "entry": "projects/test/index.html",
       "icon": "⚛",
       "tags": ["شیمی", "اتم", "نمونه"]
     }
   ]
+  
 }
