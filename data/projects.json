@@ -10,6 +10,16 @@
       "entry": "projects/burned_city/index.html",
       "icon": "🏛",
       "tags": ["شهر سوخته", "تمدن", "تحقیق"]
+    },
+    {
+      "id": "secret_of_the_months",
+      "title": "موزه سه‌بعدی راز نام ماه‌های ایرانی",
+      "description": "راز نام ماه‌های ایرانی؛ از فروردین تا اسفند",
+      "category": "culture&art", 
+      "categoryLabel": "فرهنگ و هنر",
+      "entry": "projects/secret_of_the_months/index.html",
+      "icon": "🗓️",
+      "tags": ["ماه ها", "تمدن", "تحقیق" , "راز" , "ایران" , "موزه مجازی" ]
     }
   ]
   
