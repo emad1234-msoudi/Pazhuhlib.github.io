@@ -10,6 +10,16 @@
       "entry": "projects/test/index.html",
       "icon": "⚛",
       "tags": ["شیمی", "اتم", "نمونه"]
+    },
+    {
+      "id": "burned_city",
+      "title": "موزه مجازی سه‌بعدی شهر سوخته ایران",
+      "description": "سفر به یکی از شگفت‌انگیزترین تمدن‌های باستانی ایران",
+      "category": "culture&art", 
+      "categoryLabel": "فرهنگ و هنر",
+      "entry": "projects/burned_city/index.html",
+      "icon": "🏛",
+      "tags": ["شهر سوخته", "تمدن", "تحقیق"]
     }
   ]
   

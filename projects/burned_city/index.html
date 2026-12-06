@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>موزه مجازی سه‌بعدی شهر سوخته ایران</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Persian Font: Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #1c150e;
+      color: #f7efe2;
+      user-select: none;
+    }
+
+    #main-canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Custom Scrollbar for Persian Museum Modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(35, 24, 15, 0.5);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(217, 155, 78, 0.55);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(217, 155, 78, 0.85);
+    }
+
+    /* Museum Glassmorphism */
+    .museum-glass {
+      background: rgba(28, 20, 13, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(224, 174, 104, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .museum-glass-light {
+      background: rgba(44, 31, 20, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(224, 174, 104, 0.24);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f9e0a8 0%, #e09f45 50%, #f7d58b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-museum {
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-museum:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(217, 146, 56, 0.32);
+    }
+    .btn-museum:active {
+      transform: translateY(0px);
+    }
+
+    /* Floating 3D Hotspot Labels */
+    .hotspot-marker {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.25s ease;
+      z-index: 15;
+    }
+    .hotspot-marker:hover {
+      transform: translate(-50%, -108%) scale(1.06);
+      z-index: 25;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2.2s infinite ease-out;
+    }
+
+    /* Smooth Fade Transitions */
+    .fade-in {
+      animation: fadeInAnim 0.35s ease forwards;
+    }
+    @keyframes fadeInAnim {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Viewport -->
+  <div id="main-canvas-container"></div>
+
+  <!-- 3D Projected Hotspot Labels Container -->
+  <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- ==================== 1. WELCOME SCREEN (صفحه آغازین) ==================== -->
+  <div id="welcome-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-b from-black/75 via-stone-950/65 to-amber-950/75 backdrop-blur-sm transition-opacity duration-500">
+    <div class="museum-glass max-w-3xl w-full rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+      <!-- Decorative Bronze Age Geometric Border Accent -->
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700"></div>
+
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs sm:text-sm font-medium mb-5">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span>میراث جهانی یونسکو • استان سیستان و بلوچستان (۳۲۰۰ تا ۱۸۰۰ پیش از میلاد)</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight gold-gradient-text mb-3 leading-tight">
+        به شهر سوخته خوش آمدید
+      </h1>
+
+      <p class="text-base sm:text-xl text-amber-100/90 font-medium mb-4">
+        سفر به یکی از شگفت‌انگیزترین تمدن‌های باستانی ایران
+      </p>
+
+      <p class="text-xs sm:text-sm text-stone-300/90 max-w-2xl mx-auto leading-relaxed mb-8">
+        بازسازی سه‌بعدی تعاملی و مبتنی بر یافته‌های کاوش‌های باستان‌شناسی در دشت سیستان. در کوچه‌های خشتی قدم بزنید، کارگاه‌های سفالگری و جواهرسازی عصر مفرغ را کاوش کنید و شگفتی‌های علمی این تمدن پنج‌هزارساله را از نزدیک بررسی نمایید.
+      </p>
+
+      <!-- Five Required Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto">
+        <button id="btn-enter-city" class="btn-museum sm:col-span-2 lg:col-span-3 py-3.5 px-6 rounded-2xl bg-gradient-to-l from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-stone-950 font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+          <span>ورود به شهر سه‌بعدی</span>
+        </button>
+
+        <button id="btn-start-tour-welcome" class="btn-museum py-3 px-4 rounded-2xl bg-stone-800/90 hover:bg-stone-700/90 border border-amber-400/35 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>شروع تور مجازی</span>
+        </button>
+
+        <button id="btn-archaeologist-welcome" class="btn-museum py-3 px-4 rounded-2xl bg-stone-800/90 hover:bg-stone-700/90 border border-amber-400/35 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          <span>باستان‌شناس شو</span>
+        </button>
+
+        <button id="btn-history-welcome" class="btn-museum py-3 px-4 rounded-2xl bg-stone-800/90 hover:bg-stone-700/90 border border-amber-400/35 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+          <span>مشاهده تاریخچه شهر</span>
+        </button>
+
+        <button id="btn-map-welcome" class="btn-museum sm:col-span-2 lg:col-span-3 py-2.5 px-4 rounded-2xl bg-amber-950/70 hover:bg-amber-900/70 border border-amber-500/30 text-amber-300 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>
+          <span>نقشه شهر و مناطق کاوش</span>
+        </button>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-amber-500/15 flex flex-wrap items-center justify-center gap-4 text-[11px] text-stone-400">
+        <span>مبتنی بر کاوش‌های مائوریتزیو توزی و سید منصور سید سجادی</span>
+        <span>•</span>
+        <span>تمایز شفاف میان یافته‌های مستند و بازسازی‌های فرضی</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. TOP HUD NAVIGATION BAR ==================== -->
+  <header id="top-hud" class="fixed top-3 inset-x-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none hidden">
+    <!-- Brand & Home -->
+    <div class="museum-glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <button id="btn-home" title="بازگشت به صفحه آغازین" class="p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+      </button>
+      <div>
+        <div class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight">موزه مجازی شهر سوخته</div>
+        <div id="current-zone-label" class="text-[11px] text-stone-300">نمای کلی شهر • دوران شکوفایی (۳۲۰۰–۱۸۰۰ پ.م)</div>
+      </div>
+    </div>
+
+    <!-- Era Comparison Switch (حالت قبل و بعد شهر) -->
+    <div class="museum-glass rounded-2xl p-1.5 flex items-center gap-1 pointer-events-auto">
+      <button id="btn-era-golden" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-stone-950 shadow transition cursor-pointer">
+        دوران شکوفایی (باستانی)
+      </button>
+      <button id="btn-era-ruins" class="px-3 py-1.5 rounded-xl text-xs font-bold text-stone-300 hover:text-white transition cursor-pointer">
+        وضعیت امروزی محوطه
+      </button>
+    </div>
+
+    <!-- Main Museum Tools -->
+    <div class="museum-glass rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto overflow-x-auto max-w-full">
+      <button id="btn-hud-tour" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800/90 hover:bg-amber-600/30 text-amber-200 border border-amber-500/25 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+        <span>🎧</span><span>تور مجازی</span>
+      </button>
+      <button id="btn-hud-archaeologist" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800/90 hover:bg-amber-600/30 text-amber-200 border border-amber-500/25 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+        <span>🏺</span><span>باستان‌شناس شو</span>
+      </button>
+      <button id="btn-hud-wonders" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800/90 hover:bg-amber-600/30 text-amber-200 border border-amber-500/25 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+        <span>✨</span><span>شگفتی‌ها و تاریخچه</span>
+      </button>
+      <button id="btn-hud-map" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-stone-800/90 hover:bg-amber-600/30 text-amber-200 border border-amber-500/25 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+        <span>🗺️</span><span>نقشه شهر</span>
+      </button>
+      <button id="btn-audio-toggle" title="موسیقی محیطی تاریخی" class="p-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-amber-300 border border-amber-500/25 cursor-pointer">
+        <span id="audio-icon">🔇</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Era Comparison Banner (Appears when Modern Ruins mode is active) -->
+  <div id="ruins-comparison-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 museum-glass rounded-2xl px-4 py-2.5 max-w-xl w-[92%] text-center hidden fade-in">
+    <div class="flex items-center justify-between gap-3">
+      <div class="text-right">
+        <div class="text-xs font-bold text-amber-300">مقایسه باستان‌شناسی: وضعیت امروزی محوطه ثبت‌شده در یونسکو</div>
+        <p class="text-[11px] text-stone-300 mt-0.5 leading-relaxed">
+          فرسایش بادی (بادهای ۱۲۰ روزه سیستان)، خشک شدن دلتای هیرمند و گذر ۴۰۰۰ سال، سقف‌های چوبی و طبقات بالایی را از میان برده و تنها پایه‌های دیوارهای خشتی و ترانشه‌های کاوش باقی مانده است.
+        </p>
+      </div>
+      <button id="btn-back-to-golden" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-extrabold cursor-pointer">
+        بازگشت به دوران شکوفایی
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. BOTTOM CAMERA & NAVIGATION CONTROLS ==================== -->
+  <div id="bottom-hud" class="fixed bottom-3 inset-x-3 z-20 flex flex-wrap items-end justify-between gap-3 pointer-events-none hidden">
+    <!-- Camera Presets & Touch Move Pad -->
+    <div class="museum-glass rounded-2xl p-2 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <button id="btn-cam-aerial" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-pointer">
+        🦅 نمای هوایی کل شهر
+      </button>
+      <button id="btn-cam-street" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-pointer">
+        🚶 نمای سطح زمین (کوچه‌ها)
+      </button>
+      <button id="btn-toggle-labels" class="px-3 py-1.5 rounded-xl bg-stone-800/90 hover:bg-stone-700 text-stone-200 text-xs font-semibold border border-stone-600/40 cursor-pointer">
+        🏷️ برچسب مکان‌ها: روشن
+      </button>
+    </div>
+
+    <!-- On-screen Directional Pad (Mobile/Touch friendly) + Keyboard Help -->
+    <div class="museum-glass rounded-2xl px-3.5 py-2 flex items-center gap-4 pointer-events-auto">
+      <div class="hidden md:flex items-center gap-3 text-[11px] text-stone-300">
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-stone-600 text-amber-300">W A S D</kbd> یا فلش‌ها: حرکت</span>
+        <span>•</span>
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-stone-600 text-amber-300">ماوس</kbd>: چرخش و زوم</span>
+        <span>•</span>
+        <span>کلیک روی بناها: توضیحات علمی</span>
+      </div>
+      <!-- Touch/Click Movement Buttons -->
+      <div class="flex items-center gap-1">
+        <button data-move="forward" class="nav-pad-btn w-8 h-8 rounded-lg bg-stone-800 hover:bg-amber-600/40 border border-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer" title="جلو">▲</button>
+        <button data-move="backward" class="nav-pad-btn w-8 h-8 rounded-lg bg-stone-800 hover:bg-amber-600/40 border border-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer" title="عقب">▼</button>
+        <button data-move="left" class="nav-pad-btn w-8 h-8 rounded-lg bg-stone-800 hover:bg-amber-600/40 border border-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer" title="چپ">◄</button>
+        <button data-move="right" class="nav-pad-btn w-8 h-8 rounded-lg bg-stone-800 hover:bg-amber-600/40 border border-amber-500/30 text-amber-200 text-xs font-bold cursor-pointer" title="راست">►</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. VIRTUAL TOUR GUIDE PANEL (حالت راهنمای تور مجازی) ==================== -->
+  <aside id="tour-guide-panel" class="fixed bottom-20 right-3 sm:right-5 z-30 museum-glass rounded-3xl p-4 sm:p-5 w-[92%] sm:w-96 hidden fade-in">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-amber-500/20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-stone-950 font-black text-lg shadow">
+          🧭
+        </div>
+        <div>
+          <div class="text-xs text-amber-400 font-bold">راهنمای هوشمند موزه</div>
+          <div id="tour-step-counter" class="text-sm font-extrabold text-white">ایستگاه ۱ از ۷</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-tour-tts" title="خوانش صوتی فارسی" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 text-xs font-bold border border-amber-400/30 cursor-pointer">
+          🔊 روایت صوتی
+        </button>
+        <button id="btn-close-tour" class="p-1.5 rounded-xl bg-stone-800 hover:bg-red-900/50 text-stone-300 hover:text-white cursor-pointer">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <div class="flex items-center gap-2 mb-1">
+        <h3 id="tour-title" class="text-base font-extrabold text-amber-300">خوشامدگویی به شهر سوخته</h3>
+      </div>
+      <span id="tour-accuracy-badge" class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-2">
+        مستند باستان‌شناسی
+      </span>
+      <p id="tour-text" class="text-xs sm:text-sm text-stone-200 leading-relaxed max-h-36 overflow-y-auto pl-1">
+        درود بر شما! به شهر سوخته خوش آمدید...
+      </p>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-amber-500/20 flex items-center justify-between gap-2">
+      <button id="btn-tour-prev" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold cursor-pointer">
+        → ایستگاه قبلی
+      </button>
+      <div id="tour-dots" class="flex items-center gap-1"></div>
+      <button id="btn-tour-next" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-extrabold cursor-pointer">
+        ایستگاه بعدی ←
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== 5. SMART BUILDING / ZONE INFO DRAWER (سیستم توضیحات هوشمند) ==================== -->
+  <aside id="info-drawer" class="fixed top-20 left-3 sm:left-5 bottom-20 z-30 museum-glass rounded-3xl w-[92%] sm:w-[420px] flex flex-col overflow-hidden hidden fade-in">
+    <div class="p-4 sm:p-5 border-b border-amber-500/20 flex items-start justify-between gap-3 bg-stone-950/40">
+      <div>
+        <div id="info-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1.5">
+          یافته مستند باستان‌شناسی
+        </div>
+        <h2 id="info-title" class="text-lg sm:text-xl font-black text-amber-300 leading-snug">
+          بخش مسکونی شرقی
+        </h2>
+      </div>
+      <button id="btn-close-info" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white cursor-pointer">
+        ✕
+      </button>
+    </div>
+
+    <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs sm:text-sm leading-relaxed">
+      <!-- Procedural Archaeological SVG Illustration -->
+      <div id="info-illustration" class="w-full h-36 rounded-2xl bg-stone-900/90 border border-amber-500/25 flex items-center justify-center overflow-hidden p-2"></div>
+
+      <div class="museum-glass-light rounded-2xl p-3.5">
+        <h4 class="text-amber-300 font-bold mb-1 flex items-center gap-1.5"><span>📜</span> توضیحات تاریخی و باستان‌شناسی</h4>
+        <p id="info-history" class="text-stone-200"></p>
+      </div>
+
+      <div class="museum-glass-light rounded-2xl p-3.5">
+        <h4 class="text-amber-300 font-bold mb-1 flex items-center gap-1.5"><span>🏺</span> کاربرد در زندگی روزمره مردم</h4>
+        <p id="info-usage" class="text-stone-200"></p>
+      </div>
+
+      <div class="museum-glass-light rounded-2xl p-3.5">
+        <h4 class="text-amber-300 font-bold mb-1 flex items-center gap-1.5"><span>🏛️</span> اهمیت در تمدن شهر سوخته</h4>
+        <p id="info-significance" class="text-stone-200"></p>
+      </div>
+
+      <div class="museum-glass-light rounded-2xl p-3.5">
+        <h4 class="text-amber-300 font-bold mb-1 flex items-center gap-1.5"><span>🔍</span> یافته‌های باستان‌شناسی مرتبط</h4>
+        <ul id="info-findings" class="list-disc list-inside text-stone-200 space-y-1"></ul>
+      </div>
+    </div>
+
+    <div class="p-3.5 border-t border-amber-500/20 bg-stone-950/40 flex items-center justify-between gap-2">
+      <button id="btn-zoom-building" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-extrabold text-xs cursor-pointer">
+        🎯 تمرکز و نزدیک‌نمایی روی بنا
+      </button>
+      <button id="btn-open-arch-from-info" class="py-2 px-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-200 border border-amber-500/30 font-bold text-xs cursor-pointer">
+        بررسی اشیا 🏺
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== 6. ARCHAEOLOGIST STUDIO & WONDERS MODAL (باستان‌شناس شو و شگفتی‌ها) ==================== -->
+  <div id="archaeologist-modal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 hidden fade-in">
+    <div class="museum-glass w-full max-w-6xl h-[92vh] rounded-3xl flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="p-4 sm:px-6 border-b border-amber-500/25 flex items-center justify-between gap-3 bg-stone-950/60">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🏺</span>
+          <div>
+            <h2 class="text-lg sm:text-2xl font-black gold-gradient-text">آزمایشگاه باستان‌شناسی و شگفتی‌های شهر سوخته</h2>
+            <p class="text-[11px] sm:text-xs text-stone-300">بررسی سه‌بعدی ۳۶۰ درجه آثار کشف‌شده • تمایز میان اصل اثر و بازسازی علمی</p>
+          </div>
+        </div>
+        <button id="btn-close-archaeologist" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-red-900/60 text-stone-200 font-bold text-xs cursor-pointer">
+          بستن آزمایشگاه ✕
+        </button>
+      </div>
+
+      <!-- Content Grid -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        <!-- Artifact Selector Sidebar -->
+        <div id="artifact-list" class="lg:col-span-3 border-b lg:border-b-0 lg:border-l border-amber-500/20 p-3 overflow-x-auto lg:overflow-y-auto flex lg:flex-col gap-2 bg-stone-950/40">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 3D Artifact Inspection Viewport -->
+        <div class="lg:col-span-5 relative bg-gradient-to-b from-stone-900 to-stone-950 flex flex-col justify-between min-h-[260px]">
+          <div class="p-3 flex flex-wrap items-center justify-between gap-2 z-10">
+            <span id="artifact-tag" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              اثر اصیل کشف‌شده
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-art-wireframe" class="px-2.5 py-1 rounded-lg bg-stone-800/90 hover:bg-stone-700 text-xs text-amber-200 border border-amber-500/25 cursor-pointer">
+                اسکن شبکه‌ای
+              </button>
+              <button id="btn-art-reset" class="px-2.5 py-1 rounded-lg bg-stone-800/90 hover:bg-stone-700 text-xs text-amber-200 border border-amber-500/25 cursor-pointer">
+                بازنشانی زاویه
+              </button>
+            </div>
+          </div>
+
+          <!-- Three.js Canvas for Artifact -->
+          <div id="artifact-canvas-container" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+          <!-- Special Interactive Controls (e.g., Goat Animation Player for Painted Goblet) -->
+          <div id="artifact-special-controls" class="p-3 z-10 hidden">
+            <div class="museum-glass rounded-2xl p-2.5 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-300">🎬 پخش نخستین انیمیشن تاریخ (۵ فریم پرش بز):</span>
+              <button id="btn-toggle-goblet-anim" class="px-3 py-1 rounded-xl bg-amber-500 text-stone-950 font-extrabold text-xs cursor-pointer">
+                توقف / چرخش جام
+              </button>
+            </div>
+          </div>
+
+          <div class="p-2.5 text-center text-[11px] text-stone-400 z-10 pointer-events-none">
+            برای چرخش ۳۶۰ درجه بکشید • برای بزرگ‌نمایی اسکرول کنید
+          </div>
+        </div>
+
+        <!-- Scientific Details Panel -->
+        <div class="lg:col-span-4 p-4 sm:p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm leading-relaxed border-t lg:border-t-0 lg:border-r border-amber-500/20">
+          <div>
+            <div id="art-period" class="text-xs text-amber-400 font-bold mb-0.5">قدمت: حدود ۲۸۰۰ پیش از میلاد</div>
+            <h3 id="art-title" class="text-xl font-black text-white">چشم مصنوعی باستانی</h3>
+            <div id="art-location" class="text-xs text-stone-400 mt-1">محل کشف: گور شماره ۶۷۰۵ شهر سوخته</div>
+          </div>
+
+          <div class="museum-glass-light rounded-2xl p-3">
+            <h4 class="font-bold text-amber-300 mb-1">🔬 توصیف علمی و ساختار اثر</h4>
+            <p id="art-description" class="text-stone-200"></p>
+          </div>
+
+          <div class="museum-glass-light rounded-2xl p-3">
+            <h4 class="font-bold text-amber-300 mb-1">🧠 چگونه به شناخت زندگی مردم کمک می‌کند؟</h4>
+            <p id="art-insight" class="text-stone-200"></p>
+          </div>
+
+          <div class="rounded-2xl p-3 bg-amber-950/45 border border-amber-500/30">
+            <h4 class="font-bold text-amber-300 mb-1">⚖️ مقایسه بخش اصیل و بازسازی‌شده</h4>
+            <p id="art-authenticity" class="text-stone-200 text-xs"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. CITY HISTORY & SCIENTIFIC ACCURACY MODAL ==================== -->
+  <div id="history-modal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 hidden fade-in">
+    <div class="museum-glass w-full max-w-4xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden">
+      <div class="p-4 sm:px-6 border-b border-amber-500/25 flex items-center justify-between">
+        <h2 class="text-lg sm:text-2xl font-black gold-gradient-text">تاریخچه تمدن شهر سوخته و مبانی علمی بازسازی</h2>
+        <button id="btn-close-history" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold cursor-pointer">
+          بستن ✕
+        </button>
+      </div>
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs sm:text-sm leading-relaxed text-stone-200">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="museum-glass-light p-4 rounded-2xl">
+            <div class="text-amber-400 font-black text-lg mb-1">۱۵۱ هکتار</div>
+            <div class="text-xs text-stone-300">وسعت کل محوطه باستانی در دلتای رودخانه هیرمند (سیستان)</div>
+          </div>
+          <div class="museum-glass-light p-4 rounded-2xl">
+            <div class="text-amber-400 font-black text-lg mb-1">۴ دوره تمدنی</div>
+            <div class="text-xs text-stone-300">استقرار پیوسته از ۳۲۰۰ تا ۱۸۰۰ پیش از میلاد (عصر مفرغ)</div>
+          </div>
+          <div class="museum-glass-light p-4 rounded-2xl">
+            <div class="text-amber-400 font-black text-lg mb-1">صلح و تخصص‌گرایی</div>
+            <div class="text-xs text-stone-300">نبود حصار نظامی و سلاح جنگی؛ تمرکز بر هنر، پزشکی، صنعت و تجارت</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-base font-extrabold text-amber-300 mb-2">چرا «شهر سوخته» نامیده می‌شود؟</h3>
+          <p>
+            بررسی‌های باستان‌شناسی نشان می‌دهد این شهر در طول تاریخ ۱۴۰۰ ساله خود دست‌کم دو بار دچار آتش‌سوزی گسترده شده و خاکستر ناشی از آن روی بقایای خشتی بر جای مانده است. برخلاف تصور اولیه، شهر بر اثر جنگ نابود نشد؛ بلکه تغییر مسیر رودخانه هیرمند و خشک‌سالی شدید در حدود ۱۸۰۰ پیش از میلاد باعث مهاجرت تدریجی ساکنان آن شد.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-base font-extrabold text-amber-300 mb-2">چهار دوره استقرار (۳۲۰۰ تا ۱۸۰۰ پ.م)</h3>
+          <ul class="space-y-2 list-disc list-inside">
+            <li><strong class="text-amber-200">دوره اول (۳۲۰۰–۲۸۰۰ پ.م):</strong> شکل‌گیری هسته‌های اولیه مسکونی، آغاز سفالگری نخودی منقوش و ارتباط با تمدن‌های فلات ایران و ترکمنستان.</li>
+            <li><strong class="text-amber-200">دوره دوم (۲۸۰۰–۲۵۰۰ پ.م):</strong> اوج شکوفایی شهرنشینی، گسترش بخش مسکونی شرقی، توسعه کارگاه‌های تراش سنگ لاجورد و عقیق.</li>
+            <li><strong class="text-amber-200">دوره سوم (۲۵۰۰–۲۲۰۰ پ.م):</strong> تمرکز صنعت در شمال‌غرب محوطه، پیدایش بناهای بزرگ مرکزی و استانداردسازی تولیدات سفالی.</li>
+            <li><strong class="text-amber-200">دوره چهارم (۲۲۰۰–۱۸۰۰ پ.م):</strong> کاهش وسعت شهر به بخش‌های محدود و پایان استقرار شهری هم‌زمان با تغییر اقلیم سیستان.</li>
+          </ul>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/30">
+          <h3 class="text-sm font-extrabold text-emerald-300 mb-1.5">یادداشت روش‌شناسی و دقت علمی موزه</h3>
+          <p class="text-xs text-stone-300">
+            در این شبیه‌سازی سه‌بعدی، پلان معماری خانه‌های خشتی بخش شرقی، کوره‌های سفالگری و تدفین‌های گورستان بر اساس گزارش‌های کاوش‌های رسمی (پروفسور مائوریتزیو توزی و دکتر سید منصور سید سجادی) طراحی شده‌اند. بخش‌هایی مانند سقف‌های تیرچوبی، پوشش گیاهی حاشیه هیرمند و نمای کامل تالار مرکزی به‌عنوان <strong class="text-amber-300">«بازسازی فرضی معماری»</strong> برچسب‌گذاری شده‌اند تا پژوهشگران و بازدیدکنندگان میان یافته‌های عینی و بازسازی‌های علمی تمایز قائل شوند.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. INTERACTIVE CITY MAP MODAL (نقشه تعاملی شهر) ==================== -->
+  <div id="map-modal" class="fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 hidden fade-in">
+    <div class="museum-glass w-full max-w-4xl rounded-3xl flex flex-col overflow-hidden">
+      <div class="p-4 sm:px-6 border-b border-amber-500/25 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black gold-gradient-text">نقشه باستان‌شناسی و جابه‌جایی سریع در شهر سوخته</h2>
+          <p class="text-xs text-stone-300">روی هر منطقه کلیک کنید تا دوربین مستقیماً به آن بخش منتقل شود</p>
+        </div>
+        <button id="btn-close-map" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold cursor-pointer">
+          بستن ✕
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <!-- Interactive Topographic SVG Map -->
+        <div class="md:col-span-7 bg-stone-950/90 rounded-2xl border border-amber-500/30 p-3 relative">
+          <svg viewBox="0 0 500 380" class="w-full h-auto rounded-xl">
+            <defs>
+              <radialGradient id="desertGrad" cx="50%" cy="50%" r="70%">
+                <stop offset="0%" stop-color="#4a3520"/>
+                <stop offset="100%" stop-color="#24190e"/>
+              </radialGradient>
+            </defs>
+            <rect width="500" height="380" fill="url(#desertGrad)" rx="12"/>
+
+            <!-- Helmand River Branch -->
+            <path d="M 430 0 Q 390 120 420 220 T 380 380" fill="none" stroke="#2563eb" stroke-width="26" stroke-opacity="0.45"/>
+            <path d="M 430 0 Q 390 120 420 220 T 380 380" fill="none" stroke="#60a5fa" stroke-width="10" stroke-opacity="0.7"/>
+            <text x="415" y="45" fill="#93c5fd" font-size="11" font-weight="bold" text-anchor="middle">شاخه رودخانه هیرمند</text>
+
+            <!-- Contour Lines -->
+            <ellipse cx="230" cy="185" rx="185" ry="145" fill="none" stroke="#d97706" stroke-opacity="0.2" stroke-dasharray="4 4"/>
+            <ellipse cx="230" cy="185" rx="135" ry="100" fill="none" stroke="#d97706" stroke-opacity="0.25"/>
+
+            <!-- Clickable Zone 1: Eastern Residential -->
+            <g class="map-zone-btn cursor-pointer" data-zone="residential">
+              <rect x="255" y="105" width="110" height="85" rx="14" fill="#d97706" fill-opacity="0.35" stroke="#fbbf24" stroke-width="2"/>
+              <text x="310" y="143" fill="#fef3c7" font-size="12" font-weight="bold" text-anchor="middle">بخش مسکونی شرقی</text>
+              <text x="310" y="162" fill="#fde68a" font-size="9" text-anchor="middle">خانه‌های خشتی و کوچه‌ها</text>
+            </g>
+
+            <!-- Clickable Zone 2: Central Monumental -->
+            <g class="map-zone-btn cursor-pointer" data-zone="monumental">
+              <rect x="165" y="120" width="78" height="75" rx="14" fill="#b45309" fill-opacity="0.45" stroke="#f59e0b" stroke-width="2"/>
+              <text x="204" y="153" fill="#fef3c7" font-size="11" font-weight="bold" text-anchor="middle">بناهای مرکزی</text>
+              <text x="204" y="170" fill="#fde68a" font-size="9" text-anchor="middle">تالار و مدیریت</text>
+            </g>
+
+            <!-- Clickable Zone 3: Industrial & Pottery -->
+            <g class="map-zone-btn cursor-pointer" data-zone="industrial">
+              <rect x="75" y="75" width="95" height="75" rx="14" fill="#dc2626" fill-opacity="0.3" stroke="#f87171" stroke-width="2"/>
+              <text x="122" y="108" fill="#fee2e2" font-size="11" font-weight="bold" text-anchor="middle">منطقه صنعتی</text>
+              <text x="122" y="125" fill="#fecaca" font-size="9" text-anchor="middle">کوره‌های سفال و جواهر</text>
+            </g>
+
+            <!-- Clickable Zone 4: Trade Bazaar -->
+            <g class="map-zone-btn cursor-pointer" data-zone="bazaar">
+              <rect x="220" y="205" width="115" height="65" rx="14" fill="#059669" fill-opacity="0.32" stroke="#34d399" stroke-width="2"/>
+              <text x="277" y="233" fill="#d1fae5" font-size="11" font-weight="bold" text-anchor="middle">میدان دادوستد و بازار</text>
+              <text x="277" y="250" fill="#a7f3d0" font-size="9" text-anchor="middle">تجارت میان‌رودان و سند</text>
+            </g>
+
+            <!-- Clickable Zone 5: Necropolis -->
+            <g class="map-zone-btn cursor-pointer" data-zone="necropolis">
+              <rect x="65" y="220" width="125" height="85" rx="14" fill="#7c3aed" fill-opacity="0.3" stroke="#a78bfa" stroke-width="2"/>
+              <text x="127" y="258" fill="#ede9fe" font-size="12" font-weight="bold" text-anchor="middle">گورستان باستانی</text>
+              <text x="127" y="276" fill="#ddd6fe" font-size="9" text-anchor="middle">بخش جنوب‌غربی (گور ۷۳۱)</text>
+            </g>
+
+            <!-- Clickable Zone 6: Sistan River & Nature -->
+            <g class="map-zone-btn cursor-pointer" data-zone="river">
+              <rect x="345" y="275" width="120" height="65" rx="14" fill="#0284c7" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2"/>
+              <text x="405" y="303" fill="#e0f2fe" font-size="11" font-weight="bold" text-anchor="middle">حاشیه هیرمند و اقلیم</text>
+              <text x="405" y="320" fill="#bae6fd" font-size="9" text-anchor="middle">نیزارها و درختان گز</text>
+            </g>
+
+            <!-- Compass -->
+            <g transform="translate(38, 38)">
+              <circle r="18" fill="#1c1917" stroke="#f59e0b" stroke-width="1.5"/>
+              <text y="-5" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">ش</text>
+              <text y="12" fill="#a8a29e" font-size="8" text-anchor="middle">N</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Quick Teleport List -->
+        <div class="md:col-span-5 space-y-2">
+          <h3 class="text-sm font-extrabold text-amber-300 mb-2">فهرست بخش‌های شهر برای انتقال فوری:</h3>
+          <button data-zone="residential" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۱. بخش مسکونی شرقی</div>
+              <div class="text-[11px] text-stone-400">خانه‌های حیاط‌دار، انبارها و زندگی روزمره</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+
+          <button data-zone="monumental" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۲. بناهای یادمانی و مرکزی</div>
+              <div class="text-[11px] text-stone-400">مجموعه اداری و آیینی (بازسازی فرضی)</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+
+          <button data-zone="industrial" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۳. کارگاه‌های سفالگری و صنایع‌دستی</div>
+              <div class="text-[11px] text-stone-400">کوره‌های پخت، تراش لاجورد و ذوب مفرغ</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+
+          <button data-zone="bazaar" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۴. بازار و میدان دادوستد</div>
+              <div class="text-[11px] text-stone-400">تبادل کالا، مهرهای تجاری و ترازوهای سنگی</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+
+          <button data-zone="necropolis" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۵. گورستان باستانی شهر سوخته</div>
+              <div class="text-[11px] text-stone-400">آرامگاه‌های خشتی و یافته‌های پزشکی و بازی</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+
+          <button data-zone="river" class="map-zone-btn w-full text-right p-3 rounded-2xl bg-stone-800/90 hover:bg-amber-600/30 border border-amber-500/25 transition flex items-center justify-between cursor-pointer">
+            <div>
+              <div class="font-bold text-xs sm:text-sm text-amber-200">۶. رودخانه هیرمند و اقلیم سیستان</div>
+              <div class="text-[11px] text-stone-400">شریان حیاتی کشاورزی، نیزارها و زیست‌بوم</div>
+            </div>
+            <span class="text-amber-400">←</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 9. MAIN JAVASCRIPT ARCHITECTURE ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * SHAHR-E SUKHTEH 3D VIRTUAL MUSEUM ENGINE
+     * Based on archaeological documentation by Maurizio Tosi & S.M. Seyed Sajjadi
+     * =========================================================================
+     */
+
+    // -------------------------
+    // A. ARCHAEOLOGICAL DATASET
+    // -------------------------
+    const ZONES_DATA = {
+      residential: {
+        id: 'residential',
+        title: 'بخش مسکونی شرقی (محله‌های خشتی)',
+        badge: 'یافته مستند باستان‌شناسی (پلان معماری)',
+        badgeType: 'documented',
+        camPos: { x: 24, y: 11, z: 24 },
+        target: { x: 14, y: 2.5, z: 8 },
+        history: 'بخش مسکونی شرقی یکی از سالم‌ترین و گسترده‌ترین بخش‌های کاوش‌شده شهر سوخته است. این محله شامل مجموعه‌ای متراکم از خانه‌های خشتی چنداتاقه است که توسط کوچه‌های باریک و معابر عمومی از یکدیگر جدا شده‌اند. هر خانه دارای حیاط مرکزی، اتاق‌های نشیمن، انبار آذوقه و اجاق‌های پخت‌وپز بوده است.',
+        usage: 'محل سکونت خانواده‌ها، نگهداری غلات در خمره‌های بزرگ، پخت نان و انجام فعالیت‌های روزمره خانگی. سقف خانه‌ها با تیرهای چوب درخت گز و حصیر پوشانده می‌شد.',
+        significance: 'نبود هرگونه برج‌وباروی دفاعی در اطراف محله‌ها و یکسانی نسبی ابعاد خانه‌ها نشان‌دهنده ساختار اجتماعی صلح‌آمیز و رفاه عمومی شهروندان در عصر مفرغ است.',
+        findings: [
+          'اجاق‌های خشتی نعل‌اسبی در مرکز اتاق‌ها',
+          'خمره‌های بزرگ ذخیره گندم و جو',
+          'حصیرهای بافته‌شده از نی‌های دریاچه هامون',
+          'مهره‌های سنگی، دوک‌های نخ‌ریسی و ابزارهای استخوانی'
+        ],
+        svgType: 'house'
+      },
+      monumental: {
+        id: 'monumental',
+        title: 'بناهای یادمانی و مجموعه مرکزی شهر',
+        badge: 'بازسازی فرضی معماری (بر پایه پی‌های خشتی)',
+        badgeType: 'hypothetical',
+        camPos: { x: -4, y: 16, z: 26 },
+        target: { x: -2, y: 4, z: -2 },
+        history: 'در بخش مرکزی و مرتفع شهر سوخته، بقایای بناهای خشتی بسیار بزرگ با دیوارهای قطور و پشت‌بندهای منظم کشف شده است. اگرچه ارتفاع اصلی و تزیینات فوقانی این بناها بر اثر فرسایش از میان رفته، باستان‌شناسان آن را مرکز اداری، تشریفاتی یا محل گردهمایی بزرگان شهر می‌دانند.',
+        usage: 'مدیریت توزیع کالاها، ثبت مبادلات تجاری با استفاده از مهرهای گِلی و برگزاری آیین‌های جمعی ساکنان دشت سیستان.',
+        significance: 'وجود چنین بناهای عمومی بزرگی نشان‌دهنده نظام مدیریت شهری پیشرفته و سازمان‌یافته بدون نیاز به تمرکز قدرت نظامی است.',
+        findings: [
+          'دیوارهای خشتی با ضخامت بیش از ۱.۵ متر',
+          'اثر مهرهای استوانه‌ای و مسطح روی درپوش‌های گلی (بولا)',
+          'تالارهای ستون‌دار و راهروهای ارتباطی وسیع'
+        ],
+        svgType: 'monument'
+      },
+      industrial: {
+        id: 'industrial',
+        title: 'منطقه صنعتی و کارگاه‌های سفالگری و جواهرسازی',
+        badge: 'یافته مستند باستان‌شناسی',
+        badgeType: 'documented',
+        camPos: { x: -32, y: 12, z: -10 },
+        target: { x: -24, y: 2.5, z: -18 },
+        history: 'در دوره سوم استقرار (حدود ۲۵۰۰ پ.م)، فعالیت‌های صنعتی شهر سوخته در بخش شمال‌غربی متمرکز شد. ده‌ها کوره سفالگری دوطبقه با کنترل دقیق دما و کارگاه‌های تخصصی تراش سنگ‌های نیمه‌قیمتی در این منطقه شناسایی شده‌اند.',
+        usage: 'تولید انبوه سفال‌های نخودی و خاکستری منقوش، ذوب مس و مفرغ، و تراش سنگ لاجورد (وارداتی از بدخشان) و فیروزه و عقیق.',
+        significance: 'شهر سوخته یکی از بزرگ‌ترین مراکز صنعتی شرق فلات ایران در هزاره سوم پیش از میلاد بود و محصولات آن به تمدن‌های همسایه صادر می‌شد.',
+        findings: [
+          'کوره‌های پخت سفال با اتاقک احتراق زیرین',
+          'مته‌های ظریف سنگی برای سوراخ کردن مهره‌های لاجورد',
+          'بوته‌های ذوب فلز و سرباره‌های مس و مفرغ',
+          'جام سفالی منقوش معروف با نقش متحرک بز'
+        ],
+        svgType: 'kiln'
+      },
+      bazaar: {
+        id: 'bazaar',
+        title: 'میدان دادوستد و کاروان‌سرای بازرگانی',
+        badge: 'بازسازی فرضی فضای تجاری (مبتنی بر شواهد مبادله)',
+        badgeType: 'hypothetical',
+        camPos: { x: 16, y: 11, z: -18 },
+        target: { x: 8, y: 2, z: -16 },
+        history: 'موقعیت جغرافیایی شهر سوخته در دلتای هیرمند، آن را به چهارراه تجاری میان میان‌رودان (بین‌النهرین)، تمدن جیرفت، تمدن دره سند (موهنجودارو) و آسیای میانه تبدیل کرده بود. این میدان بازسازی‌شده، محل استقرار کاروان‌ها و مبادله کالا را نشان می‌دهد.',
+        usage: 'دادوستد سنگ لاجورد خام، مهره‌های تراش‌خورده، منسوجات، پارچه‌های پشمی، ماهیان خشک‌شده دریاچه هامون و ظروف سنگی.',
+        significance: 'کشف سنگ‌وزن‌های استاندارد و هزاران اثر مهر نشان می‌دهد بازرگانان شهر سوخته دارای نظام حسابداری و استانداردهای دقیق تجاری بوده‌اند.',
+        findings: [
+          'سنگ‌وزن‌های دقیق تراش‌خورده از سنگ مرمر و بازالت',
+          'اشیای وارداتی از تمدن دره سند و شوش',
+          'ژتون‌های شمارش گِلی پیش از اختراع خط فراگیر'
+        ],
+        svgType: 'bazaar'
+      },
+      necropolis: {
+        id: 'necropolis',
+        title: 'گورستان باستانی شهر سوخته (بخش جنوب‌غربی)',
+        badge: 'یافته مستند باستان‌شناسی',
+        badgeType: 'documented',
+        camPos: { x: -28, y: 12, z: 32 },
+        target: { x: -22, y: 1.5, z: 22 },
+        history: 'گورستان عظیم شهر سوخته در بخش جنوب‌غربی محوطه قرار دارد و بیش از ۲۵,۰۰۰ گور باستانی را در خود جای داده است. کاوش‌های این بخش، بی‌نظیرترین اطلاعات درباره باورها، سلامت، پزشکی و هنر مردم سیستان باستان را آشکار ساخته است.',
+        usage: 'تدفین درگذشتگان همراه با هدایای تدفینی شامل ظروف سفالی، زیورآلات، پارچه‌ها و ابزارهای شخصی برای زندگی پس از مرگ.',
+        significance: 'مهم‌ترین شگفتی‌های علمی شهر سوخته از جمله چشم مصنوعی ۴۸۰۰ ساله، جمجمه جراحی‌شده و قدیمی‌ترین تخته بازی فکری جهان در همین گورستان کشف شده‌اند.',
+        findings: [
+          'گور شماره ۶۷۰۵: محل کشف بانوی دارای چشم مصنوعی طلایی',
+          'گور شماره ۷۳۱: محل کشف تخته بازی ۶۰ خانه‌ای و مهره‌ها',
+          'گورهای خانوادگی خشتی با سقف‌های هلالی و تخت'
+        ],
+        svgType: 'necropolis'
+      },
+      river: {
+        id: 'river',
+        title: 'شاخه رودخانه هیرمند و زیست‌بوم سیستان',
+        badge: 'بازسازی محیطی و دیرین‌اقلیم‌شناسی',
+        badgeType: 'hypothetical',
+        camPos: { x: 38, y: 14, z: -4 },
+        target: { x: 32, y: 1, z: 4 },
+        history: 'در دوران شکوفایی شهر سوخته (هزاره سوم پ.م)، شاخه‌ای پرآب از رودخانه هیرمند از کنار شهر می‌گذشت و به دریاچه هامون می‌ریخت. وجود این آب شیرین، دشت سیستان را به منطقه‌ای سرسبز و حاصلخیز با نیزارها و درختان گز تبدیل کرده بود.',
+        usage: 'تأمین آب شرب، آبیاری مزارع گندم و جو، صید ماهی و پرندگان آبزی، و برداشت نی برای حصیربافی و ساخت قایق‌های سنتی (توتن).',
+        significance: 'تغییر مسیر طبیعی رودخانه هیرمند و خشکی طولانی‌مدت در حدود ۱۸۰۰ پیش از میلاد، عامل اصلی ترک شهر سوخته توسط ساکنان آن بود.',
+        findings: [
+          'بقایای استخوان ماهی و پرندگان آبزی در لایه‌های باستانی',
+          'دانه‌های کربن‌زده گندم، جو، انگور و خربزه',
+          'بافت‌های حصیری و طناب‌های ساخته‌شده از نی‌های هامون'
+        ],
+        svgType: 'river'
+      }
+    };
+
+    const TOUR_STOPS = [
+      {
+        title: '۱. خوشامدگویی به کلان‌شهر عصر مفرغ',
+        badge: 'نمای کلی شهر سوخته',
+        zone: 'overview',
+        camPos: { x: 0, y: 46, z: 58 },
+        target: { x: 0, y: 2, z: 0 },
+        text: 'درود بر شما! هم‌اکنون بر فراز شهر سوخته در دشت سیستان ایستاده‌اید. حدود ۵۰۰۰ سال پیش، این شهر با ۱۵۱ هکتار وسعت یکی از پیشرفته‌ترین مراکز تمدنی شرق باستان بود؛ شهری بدون جنگ و حصار که بر پایه صنعت، هنر و تجارت بنا شد.'
+      },
+      {
+        title: '۲. محله‌های مسکونی شرقی و معماری خشتی',
+        badge: 'مستند باستان‌شناسی',
+        zone: 'residential',
+        camPos: { x: 25, y: 9, z: 22 },
+        target: { x: 14, y: 2, z: 8 },
+        text: 'در این بخش، خانه‌های خشتی چنداتاقه را می‌بینید که با نظمی چشمگیر در کنار کوچه‌های باریک ساخته شده‌اند. خشت خام عایق حرارتی فوق‌العاده‌ای در برابر گرمای تابستان و سرمای زمستان سیستان بود.'
+      },
+      {
+        title: '۳. مجموعه بناهای مرکزی و مدیریت شهر',
+        badge: 'بازسازی فرضی معماری',
+        zone: 'monumental',
+        camPos: { x: -3, y: 13, z: 22 },
+        target: { x: -2, y: 3.5, z: -2 },
+        text: 'این بنای بزرگ مرکزی بر پایه پی‌های خشتی قطور بازسازی شده است. باستان‌شناسان معتقدند هنا مرکز اداری و ثبت مبادلات تجاری بوده که با مهرهای استوانه‌ای و گِلی مدیریت می‌شده است.'
+      },
+      {
+        title: '۴. کارگاه‌های سفالگری و تراش لاجورد',
+        badge: 'مستند باستان‌شناسی',
+        zone: 'industrial',
+        camPos: { x: -30, y: 10, z: -9 },
+        target: { x: -24, y: 2, z: -18 },
+        text: 'دود کوره‌های سفالگری نشان از رونق صنعت در شهر سوخته دارد. هنرمندان این شهر نخستین انیمیشن جهان را روی یک جام سفالی نقاشی کردند و سنگ لاجورد را با مته‌های بسیار ظریف تراش می‌دادند.'
+      },
+      {
+        title: '۵. بازار دادوستد و کاروان‌های بازرگانی',
+        badge: 'بازسازی فرضی تجاری',
+        zone: 'bazaar',
+        camPos: { x: 15, y: 9, z: -16 },
+        target: { x: 8, y: 2, z: -16 },
+        text: 'بازرگانان از میان‌رودان، دره سند و آسیای میانه به این میدان می‌آمدند تا سنگ لاجورد، پارچه، سفال و غلات مبادله کنند. ترازوهای دقیق سنگی ضامن عدالت در تجارت بودند.'
+      },
+      {
+        title: '۶. گورستان باستانی و شگفتی‌های پزشکی',
+        badge: 'مستند باستان‌شناسی',
+        zone: 'necropolis',
+        camPos: { x: -26, y: 10, z: 30 },
+        target: { x: -22, y: 1.5, z: 22 },
+        text: 'در گورستان جنوب‌غربی شهر، رازهای شگفت‌انگیزی کشف شد: از بانویی که ۴۸۰۰ سال پیش دارای چشم مصنوعی طلایی بود تا نخستین شواهد جراحی مغز و قدیمی‌ترین تخته بازی فکری جهان.'
+      },
+      {
+        title: '۷. رودخانه هیرمند؛ شریان حیات سیستان',
+        badge: 'بازسازی اقلیمی',
+        zone: 'river',
+        camPos: { x: 36, y: 12, z: -2 },
+        target: { x: 30, y: 1, z: 4 },
+        text: 'زندگی شهر سوخته به شاخه رودخانه هیرمند وابسته بود. نیزارها و درختان گز حاشیه رودخانه زیستگاه پرندگان و منبع اصلی کشاورزی و صنایع حصیربافی این تمدن درخشان بودند.'
+      }
+    ];
+
+    const ARTIFACTS_DATA = [
+      {
+        id: 'eye',
+        title: 'چشم مصنوعی باستانی (۴۸۰۰ ساله)',
+        period: 'قدمت: حدود ۲۸۰۰ پیش از میلاد (دوره دوم)',
+        location: 'محل کشف: گور شماره ۶۷۰۵ شهر سوخته',
+        tag: 'اثر اصیل کشف‌شده + نمایش آناتومیک',
+        description: 'نخستین چشم مصنوعی شناخته‌شده در تاریخ پزشکی جهان که در حدقه چشم چپ اسکلت زنی حدوداً ۲۵ تا ۳۰ ساله (با قد غیرمعمول ۱۸۲ سانتی‌متر) کشف شد. این کره چشمی از مخلوط قیر طبیعی و چربی حیوانی ساخته شده و مویرگ‌های ظریف آن با مفتول‌های طلایی به قطر کمتر از نیم میلی‌متر طراحی شده‌اند.',
+        insight: 'وجود سوراخ‌های بسیار ریز در دو طرف چشم مصنوعی برای عبور نخ و نگه داشتن آن در حدقه، نشان‌دهنده دانش شگفت‌انگیز آناتومی، ساخت پروتزهای پزشکی و مهارت بی‌نظیر طلاسازی در ایران باستان است.',
+        authenticity: 'کره اصلی قیری با مویرگ‌های طلایی کاملاً اصیل و کشف‌شده در کاوش‌های سال ۱۳۸۵ است؛ پایه نمایشگر شفاف برای مطالعه سه‌بعدی افزوده شده است.'
+      },
+      {
+        id: 'skull',
+        title: 'جمجمه جراحی‌شده (نخستین جراحی مغز)',
+        period: 'قدمت: حدود ۲۸۰۰ تا ۲۶۰۰ پیش از میلاد',
+        location: 'محل کشف: گورستان شهر سوخته',
+        tag: 'یافته مستند دیرین‌آسیب‌شناسی',
+        description: 'جمجمه دختر نوجوانی حدود ۱۳ ساله که دچار بیماری هیدروسفالی (جمع شدن مایع در جمجمه) بوده است. پزشکان شهر سوخته با ایجاد برشی مثلثی‌شکل در استخوان آهیانه جمجمه، فشار داخلی مغز را تخلیه کرده‌اند.',
+        insight: 'بررسی‌های میکروسکوپی روی لبه‌های استخوان بریده‌شده نشان می‌دهد که بیمار دست‌کم چندین ماه پس از این عمل جراحی زنده مانده است؛ این موضوع گواه دانش پیشرفته جراحی و مراقبت‌های پس از عمل است.',
+        authenticity: 'مدل سه‌بعدی بر اساس اسکن باستان‌شناسی جمجمه اصیل کشف‌شده بازسازی شده و محل برش جراحی با رنگ متمایز نشان داده شده است.'
+      },
+      {
+        id: 'boardgame',
+        title: 'تخته بازی فکری و مهره‌ها (قدیمی‌ترین دست کامل جهان)',
+        period: 'قدمت: حدود ۲۶۰۰ پیش از میلاد',
+        location: 'محل کشف: گور شماره ۷۳۱ شهر سوخته',
+        tag: 'اثر اصیل کشف‌شده',
+        description: 'یک تخته بازی چوبی از جنس چوب آبنوس با نقش مار پیچ‌درپیچ که دارای ۲۰ خانه حلقوی در بدنه مار و در مجموع ۶۰ خانه بازی است. همراه این تخته، ۲۷ مهره سنگی (از سنگ فیروزه، عقیق و لاجورد) و ۴ تاس مکعب‌مستطیل کشف شده است.',
+        insight: 'این اثر قدیمی‌ترین دست کامل بازی تخته‌ای در جهان است (قدیمی‌تر از بازی سلطنتی اور در میان‌رودان) و نشان می‌دهد تفریحات فکری، ریاضیات و قوانین بازی جایگاه مهمی در فرهنگ مردم داشته است.',
+        authenticity: 'تخته چوبی و ۲۷ مهره و تاس همگی اصیل هستند؛ بافت چوب در مدل سه‌بعدی برای وضوح خطوط حکاکی‌شده بازسازی شده است.'
+      },
+      {
+        id: 'goblet',
+        title: 'جام سفالی منقوش (نخستین انیمیشن تاریخ)',
+        period: 'قدمت: حدود ۲۵۰۰ پیش از میلاد',
+        location: 'محل کشف: گورستان شهر سوخته',
+        tag: 'اثر اصیل کشف‌شده (متحرک)',
+        description: 'جام سفالی پایه‌دار با پوشش نخودی که روی بدنه آن، تصویر یک بز کوهی در ۵ حرکت متوالی به سمت درختی پرش می‌کند و برگ‌های آن را می‌خورد. هنگامی که جام چرخانده می‌شود، تصاویر به صورت پیوسته متحرک دیده می‌شوند.',
+        insight: 'هنرمند شهر سوخته پنج هزار سال پیش اصول تداوم دید و حرکت پویا را درک کرده بود و با طراحی ۵ فریم پیاپی، نخستین انیمیشن تاریخ بشر را خلق کرد.',
+        authenticity: 'جام سفالی و نقوش ۵ فریم بز کاملاً اصیل هستند (هم‌اکنون در موزه ملی ایران نگهداری می‌شود).'
+      },
+      {
+        id: 'ruler',
+        title: 'خط‌کش چوبی دقیق (با دقت نیم میلی‌متر)',
+        period: 'قدمت: حدود ۲۷۰۰ پیش از میلاد',
+        location: 'محل کشف: بخش مسکونی شرقی',
+        tag: 'اثر اصیل کشف‌شده',
+        description: 'خط‌کشی ساخته‌شده از چوب درخت آبنوس به طول ۱۰ سانتی‌متر که با دقتی شگفت‌انگیز به واحدهای نیم میلی‌متری تقسیم‌بندی شده است.',
+        insight: 'وجود چنین ابزار اندازه‌گیری دقیقی نشان می‌دهد معماران، نجاران و جواهرسازان شهر سوخته از نظام استاندارد اندازه‌گیری و هندسه کاربردی استفاده می‌کردند.',
+        authenticity: 'قطعه چوبی اصیل کشف‌شده در لایه‌های معماری شهر سوخته.'
+      },
+      {
+        id: 'jewelry',
+        title: 'زیورآلات سنگ لاجورد، عقیق و مهر استوانه‌ای',
+        period: 'قدمت: ۲۸۰۰ تا ۲۲۰۰ پیش از میلاد',
+        location: 'محل کشف: کارگاه‌های صنعتی و گورستان',
+        tag: 'مجموعه یافته‌های مستند',
+        description: 'گردنبندها و مهره‌های تراش‌خورده از سنگ لاجورد آبی‌رنگ، فیروزه نیشابور و عقیق سرخ همراه با مهرهای استوانه‌ای با نقوش هندسی و جانوری.',
+        insight: 'سنگ لاجورد از معادن بدخشان در صدها کیلومتر دورتر به شهر سوخته آورده می‌شد، در این شهر تراش می‌خورد و به میان‌رودان صادر می‌شد که نشان‌دهنده شبکه وسیع تجارت بین‌المللی است.',
+        authenticity: 'مهره‌ها و مهرهای سنگی اصیل هستند؛ نخ اتصال گردنبند برای نمایش موزه بازسازی شده است.'
+      }
+    ];
+
+    // -------------------------
+    // B. PROCEDURAL TEXTURES
+    // -------------------------
+    function createMudbrickTexture(isRuins = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Base clay color
+      ctx.fillStyle = isRuins ? '#b59a78' : '#c69866';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subtle straw & earth speckles
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const w = 1 + Math.random() * 3;
+        const h = 1 + Math.random() * 1.5;
+        ctx.fillStyle = Math.random() > 0.5
+          ? (isRuins ? 'rgba(90, 72, 50, 0.22)' : 'rgba(110, 75, 40, 0.2)')
+          : (isRuins ? 'rgba(235, 218, 192, 0.22)' : 'rgba(245, 214, 170, 0.22)');
+        ctx.fillRect(x, y, w, h);
+      }
+
+      // Mudbrick courses (خشت خام و ملات کاهگل)
+      const rows = 12;
+      const cols = 6;
+      const rowH = 512 / rows;
+      const colW = 512 / cols;
+
+      ctx.strokeStyle = isRuins ? 'rgba(85, 68, 48, 0.42)' : 'rgba(125, 85, 45, 0.36)';
+      ctx.lineWidth = 2.5;
+
+      for (let r = 0; r < rows; r++) {
+        const y = r * rowH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(512, y);
+        ctx.stroke();
+
+        const offset = (r % 2) * (colW * 0.5);
+        for (let c = 0; c <= cols; c++) {
+          const x = (c * colW + offset) % 512;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + rowH);
+          ctx.stroke();
+        }
+      }
+
+      // Add erosion cracks if ruins mode
+      if (isRuins) {
+        ctx.strokeStyle = 'rgba(65, 50, 34, 0.55)';
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 24; k++) {
+          let cx = Math.random() * 512;
+          let cy = Math.random() * 512;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          for (let s = 0; s < 5; s++) {
+            cx += (Math.random() - 0.5) * 35;
+            cy += Math.random() * 25;
+            ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function createTerrainTexture(isRuins = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isRuins ? '#c9ae86' : '#cfa672';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Wind ripples (بادهای ۱۲۰ روزه سیستان)
+      for (let y = 0; y < 512; y += 6) {
+        ctx.fillStyle = (y % 12 === 0)
+          ? 'rgba(155, 118, 74, 0.14)'
+          : 'rgba(245, 222, 185, 0.12)';
+        ctx.fillRect(0, y, 512, 3);
+      }
+
+      for (let i = 0; i < 8000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(120, 88, 52, 0.18)' : 'rgba(255, 238, 210, 0.16)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(24, 24);
+      return tex;
+    }
+
+    function createGobletAnimationTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // Buff pottery clay background
+      ctx.fillStyle = '#d8b484';
+      ctx.fillRect(0, 0, 1024, 256);
+
+      // Dark brown mineral pigment borders
+      ctx.fillStyle = '#3b2313';
+      ctx.fillRect(0, 14, 1024, 10);
+      ctx.fillRect(0, 230, 1024, 12);
+
+      // Draw 5 sequential frames of the leaping ibex/goat toward a tree
+      const frames = 5;
+      const stepW = 1024 / frames;
+
+      for (let f = 0; f < frames; f++) {
+        const baseX = f * stepW + 30;
+        const jumpOffset = [0, -14, -28, -22, -6][f];
+        const legAngle = [-0.3, 0.35, 0.5, 0.2, -0.2][f];
+
+        // Stylized Tree on the right of each frame
+        ctx.strokeStyle = '#3b2313';
+        ctx.lineWidth = 4;
+        const treeX = baseX + 125;
+        ctx.beginPath();
+        ctx.moveTo(treeX, 215);
+        ctx.lineTo(treeX, 115);
+        // Tree branches & leaves
+        ctx.moveTo(treeX, 140); ctx.lineTo(treeX - 18, 122);
+        ctx.moveTo(treeX, 140); ctx.lineTo(treeX + 18, 122);
+        ctx.moveTo(treeX, 125); ctx.lineTo(treeX - 14, 105);
+        ctx.moveTo(treeX, 125); ctx.lineTo(treeX + 14, 105);
+        ctx.stroke();
+
+        // Ibex / Goat in geometric Bronze Age Sistan style
+        const gx = baseX + 45 + f * 9;
+        const gy = 175 + jumpOffset;
+
+        ctx.fillStyle = '#3b2313';
+        // Double-triangle stylized torso
+        ctx.beginPath();
+        ctx.moveTo(gx - 22, gy - 10);
+        ctx.lineTo(gx, gy);
+        ctx.lineTo(gx - 22, gy + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(gx + 22, gy - 10);
+        ctx.lineTo(gx, gy);
+        ctx.lineTo(gx + 22, gy + 10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neck & Head
+        ctx.beginPath();
+        ctx.moveTo(gx + 18, gy - 6);
+        ctx.lineTo(gx + 30, gy - 24);
+        ctx.lineTo(gx + 40, gy - 20);
+        ctx.lineTo(gx + 24, gy - 2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Iconic long curved horns
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(gx + 28, gy - 23);
+        ctx.quadraticCurveTo(gx + 10, gy - 48, gx - 8, gy - 32);
+        ctx.stroke();
+
+        // Legs
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(gx - 16, gy + 8);
+        ctx.lineTo(gx - 24 - legAngle * 14, gy + 32);
+        ctx.moveTo(gx + 16, gy + 8);
+        ctx.lineTo(gx + 26 + legAngle * 16, gy + 28);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    // -------------------------
+    // C. AMBIENT HISTORICAL AUDIO & PERSIAN TTS
+    // -------------------------
+    class MuseumAudioSystem {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.intervalId = null;
+      }
+
+      toggle() {
+        if (this.isPlaying) {
+          this.stop();
+        } else {
+          this.start();
+        }
+        return this.isPlaying;
+      }
+
+      start() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          this.isPlaying = true;
+          // Play gentle Persian modal drone & plucked santur-like notes (Dashti / Shur scale)
+          const notes = [293.66, 329.63, 349.23, 392.00, 440.00, 466.16, 523.25];
+          const playNote = () => {
+            if (!this.isPlaying || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const freq = notes[Math.floor(Math.random() * notes.length)];
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.035, now + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.6);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 2.7);
+          };
+
+          playNote();
+          this.intervalId = setInterval(playNote, 2400);
+        } catch (e) {
+          console.warn('Audio init blocked:', e);
+        }
+      }
+
+      stop() {
+        this.isPlaying = false;
+        if (this.intervalId) {
+          clearInterval(this.intervalId);
+          this.intervalId = null;
+        }
+      }
+
+      speakPersian(text) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'fa-IR';
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    const museumAudio = new MuseumAudioSystem();
+
+    // -------------------------
+    // D. MAIN 3D WORLD SCENE
+    // -------------------------
+    let scene, camera, renderer;
+    let sunLight, hemiLight;
+    let goldenEraGroup, ruinsEraGroup, natureGroup, npcGroup;
+    let smokeParticles = [];
+    let npcs = [];
+    let interactiveBuildings = [];
+    let isRuinsMode = false;
+    let showLabels = true;
+
+    // Camera Navigation State
+    const camState = {
+      pos: new THREE.Vector3(0, 44, 58),
+      target: new THREE.Vector3(0, 2, 0),
+      goalPos: null,
+      goalTarget: null,
+      yaw: 0,
+      pitch: -0.58,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0,
+      keys: {}
+    };
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    let selectedZoneId = 'residential';
+
+    function initMain3DWorld() {
+      const container = document.getElementById('main-canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xe6c391);
+      scene.fog = new THREE.FogExp2(0xe6c391, 0.0052);
+
+      camera = new THREE.PerspectiveCamera(52, container.clientWidth / container.clientHeight, 0.3, 450);
+      camera.position.copy(camState.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      // Lighting: Warm Sistan Sunlight
+      hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x8c6239, 0.65);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xffe8c2, 1.35);
+      sunLight.position.set(55, 75, 42);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 200;
+      const d = 65;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Groups for Era Comparison
+      goldenEraGroup = new THREE.Group();
+      ruinsEraGroup = new THREE.Group();
+      natureGroup = new THREE.Group();
+      npcGroup = new THREE.Group();
+
+      scene.add(goldenEraGroup);
+      scene.add(ruinsEraGroup);
+      scene.add(natureGroup);
+      scene.add(npcGroup);
+
+      ruinsEraGroup.visible = false;
+
+      buildTerrainAndEnvironment();
+      buildGoldenEraCity();
+      buildModernRuinsCity();
+      buildDailyLifeNPCs();
+      createHotspotDOMElements();
+
+      setupNavigationEvents(renderer.domElement);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function buildTerrainAndEnvironment() {
+      const terrainTex = createTerrainTexture(false);
+      const groundGeo = new THREE.PlaneGeometry(340, 340, 64, 64);
+      // Gentle topographic elevation for the ancient mound (Tepe)
+      const posAttr = groundGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i); // becomes Z after rotation
+        const distFromCenter = Math.sqrt(x * x + y * y);
+        let zHeight = 0;
+        if (distFromCenter < 55) {
+          zHeight = (1 - distFromCenter / 55) * 1.4;
+        } else {
+          // Desert dunes outside the city
+          zHeight = Math.sin(x * 0.06) * Math.cos(y * 0.06) * 2.2;
+        }
+        // Riverbed depression on the east side
+        if (x > 26 && x < 44) {
+          zHeight -= 1.2 * Math.exp(-Math.pow((x - 35) / 5.5, 2));
+        }
+        posAttr.setZ(i, zHeight);
+      }
+      groundGeo.computeVertexNormals();
+
+      const groundMat = new THREE.MeshStandardMaterial({
+        map: terrainTex,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      ground.name = 'ground';
+      scene.add(ground);
+
+      // Helmand River Branch (شاخه رودخانه هیرمند)
+      const riverGeo = new THREE.PlaneGeometry(11, 240);
+      const riverMat = new THREE.MeshStandardMaterial({
+        color: 0x2b6cb0,
+        roughness: 0.25,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.85
+      });
+      const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+      riverMesh.rotation.x = -Math.PI / 2;
+      riverMesh.position.set(35, -0.35, 0);
+      riverMesh.userData = { zoneId: 'river' };
+      goldenEraGroup.add(riverMesh);
+      interactiveBuildings.push(riverMesh);
+
+      // Tamarisk Trees (درختان گز) & Hamun Reeds (نیزارها) along the river
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.9 });
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x4d7c3f, roughness: 0.85 });
+      const reedMat = new THREE.MeshStandardMaterial({ color: 0x749948, roughness: 0.8 });
+
+      for (let i = 0; i < 36; i++) {
+        const rz = -75 + i * 4.2 + (Math.random() - 0.5) * 2;
+        const rx = 28 + (Math.random() > 0.5 ? 0 : 13) + (Math.random() - 0.5) * 2.5;
+
+        // Tamarisk tree
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 2.2, 7), trunkMat);
+        trunk.position.y = 1.1;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45, 1), foliageMat);
+        crown.position.y = 2.6;
+        crown.scale.set(1.1, 0.85, 1.1);
+        crown.castShadow = true;
+        tree.add(crown);
+
+        tree.position.set(rx, 0, rz);
+        goldenEraGroup.add(tree);
+
+        // Reed clusters
+        for (let r = 0; r < 4; r++) {
+          const reed = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.5, 5), reedMat);
+          reed.position.set(rx + (Math.random() - 0.5) * 2.2, 0.6, rz + (Math.random() - 0.5) * 2.2);
+          goldenEraGroup.add(reed);
+        }
+      }
+    }
+
+    function createMudbrickHouse(x, z, width, depth, height, mudMat, woodMat, hasSecondStory = false) {
+      const house = new THREE.Group();
+      house.position.set(x, 0.6, z);
+
+      const wallThick = 0.38;
+
+      // Courtyard / Perimeter Walls with open doorway so user can enter
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(width, height, wallThick), mudMat);
+      backWall.position.set(0, height / 2, -depth / 2);
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      house.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, height, depth), mudMat);
+      leftWall.position.set(-width / 2, height / 2, 0);
+      leftWall.castShadow = true;
+      leftWall.receiveShadow = true;
+      house.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, height, depth), mudMat);
+      rightWall.position.set(width / 2, height / 2, 0);
+      rightWall.castShadow = true;
+      rightWall.receiveShadow = true;
+      house.add(rightWall);
+
+      // Front wall split with doorway opening
+      const doorW = 1.25;
+      const sideSegW = (width - doorW) / 2;
+      const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideSegW, height, wallThick), mudMat);
+      frontLeft.position.set(-width / 2 + sideSegW / 2, height / 2, depth / 2);
+      frontLeft.castShadow = true;
+      house.add(frontLeft);
+
+      const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideSegW, height, wallThick), mudMat);
+      frontRight.position.set(width / 2 - sideSegW / 2, height / 2, depth / 2);
+      frontRight.castShadow = true;
+      house.add(frontRight);
+
+      // Door lintel (سردر چوبی)
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.3, 0.25, wallThick + 0.06), woodMat);
+      lintel.position.set(0, height - 0.55, depth / 2);
+      house.add(lintel);
+
+      // Covered Room in back half + Open Courtyard in front half
+      const roomDepth = depth * 0.52;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, 0.28, roomDepth), mudMat);
+      roof.position.set(0, height, -depth / 2 + roomDepth / 2);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
+      house.add(roof);
+
+      // Exposed Wooden Roof Beams (تیرهای چوبی سقف)
+      const beamCount = Math.floor(width / 0.9);
+      for (let b = 0; b < beamCount; b++) {
+        const bx = -width / 2 + 0.5 + b * 0.9;
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, roomDepth + 0.5, 6), woodMat);
+        beam.rotation.x = Math.PI / 2;
+        beam.position.set(bx, height - 0.12, -depth / 2 + roomDepth / 2);
+        house.add(beam);
+      }
+
+      // Interior Hearth & Clay Storage Jars (اجاق و خمره‌های سفالی)
+      const jarMat = new THREE.MeshStandardMaterial({ color: 0xb87644, roughness: 0.75 });
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.85, 10), jarMat);
+      jar.position.set(-width * 0.25, 0.42, -depth * 0.25);
+      house.add(jar);
+
+      // Optional upper room & wooden ladder
+      if (hasSecondStory) {
+        const upW = width * 0.55;
+        const upD = roomDepth * 0.85;
+        const upH = height * 0.72;
+        const upperBox = new THREE.Mesh(new THREE.BoxGeometry(upW, upH, upD), mudMat);
+        upperBox.position.set(width * 0.15, height + upH / 2, -depth / 2 + roomDepth / 2);
+        upperBox.castShadow = true;
+        house.add(upperBox);
+
+        // Wooden Ladder in Courtyard
+        const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.45, height + 0.6, 0.08), woodMat);
+        ladder.position.set(-width * 0.22, height / 2, 0.2);
+        ladder.rotation.x = -0.28;
+        house.add(ladder);
+      }
+
+      return house;
+    }
+
+    function buildGoldenEraCity() {
+      const mudTex = createMudbrickTexture(false);
+      const mudMat = new THREE.MeshStandardMaterial({ map: mudTex, roughness: 0.88, metalness: 0.02 });
+      const monumentMat = new THREE.MeshStandardMaterial({ map: mudTex, color: 0xe6be8a, roughness: 0.84 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3c22, roughness: 0.9 });
+
+      // 1. EASTERN RESIDENTIAL QUARTER (بخش مسکونی شرقی)
+      const resConfigs = [
+        { x: 10, z: 4, w: 5.5, d: 6.2, h: 3.1, two: true },
+        { x: 17, z: 4, w: 5.2, d: 5.8, h: 2.9, two: false },
+        { x: 23.5, z: 5, w: 4.8, d: 6.0, h: 3.0, two: true },
+        { x: 10.5, z: 12, w: 5.8, d: 5.5, h: 3.0, two: false },
+        { x: 17.5, z: 12.5, w: 5.4, d: 6.4, h: 3.2, two: true },
+        { x: 24, z: 13, w: 5.0, d: 5.2, h: 2.8, two: false },
+        { x: 12, z: 19.5, w: 6.0, d: 5.5, h: 3.0, two: true },
+        { x: 19.5, z: 20, w: 5.5, d: 5.6, h: 2.9, two: false }
+      ];
+
+      resConfigs.forEach(cfg => {
+        const h = createMudbrickHouse(cfg.x, cfg.z, cfg.w, cfg.d, cfg.h, mudMat, woodMat, cfg.two);
+        h.traverse(child => {
+          if (child.isMesh) {
+            child.userData = { zoneId: 'residential' };
+            interactiveBuildings.push(child);
+          }
+        });
+        goldenEraGroup.add(h);
+      });
+
+      // 2. CENTRAL MONUMENTAL & ADMINISTRATIVE COMPLEX (بناهای یادمانی و مرکزی - بازسازی فرضی)
+      const monGroup = new THREE.Group();
+      monGroup.position.set(-2, 0.8, -2);
+
+      // Stepped Mudbrick Platform
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(15, 1.4, 13), monumentMat);
+      plinth.position.y = 0.7;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      monGroup.add(plinth);
+
+      // Main Hall with Buttressed Walls (دیوارهای پشت‌بنددار)
+      const mainHall = new THREE.Mesh(new THREE.BoxGeometry(11.5, 5.2, 9.5), monumentMat);
+      mainHall.position.y = 4.0;
+      mainHall.castShadow = true;
+      mainHall.receiveShadow = true;
+      monGroup.add(mainHall);
+
+      // Architectural Buttresses (پشت‌بندهای منظم خشتی)
+      for (let bx = -5; bx <= 5; bx += 2.5) {
+        const buttressF = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.4, 0.6), monumentMat);
+        buttressF.position.set(bx, 4.0, 4.9);
+        buttressF.castShadow = true;
+        monGroup.add(buttressF);
+
+        const buttressB = new THREE.Mesh(new THREE.BoxGeometry(0.7, 5.4, 0.6), monumentMat);
+        buttressB.position.set(bx, 4.0, -4.9);
+        buttressB.castShadow = true;
+        monGroup.add(buttressB);
+      }
+
+      // Grand Entrance Portico & Stairway
+      const stairs = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.4, 2.5), mudMat);
+      stairs.position.set(0, 0.7, 7.2);
+      monGroup.add(stairs);
+
+      monGroup.traverse(c => {
+        if (c.isMesh) {
+          c.userData = { zoneId: 'monumental' };
+          interactiveBuildings.push(c);
+        }
+      });
+      goldenEraGroup.add(monGroup);
+
+      // 3. INDUSTRIAL & POTTERY QUARTER (کارگاه‌های سفالگری و صنایع دستی)
+      const indGroup = new THREE.Group();
+      indGroup.position.set(-24, 0.6, -18);
+
+      // Workshop Shed
+      const workshop = createMudbrickHouse(0, -4, 7.5, 5.0, 2.8, mudMat, woodMat, false);
+      indGroup.add(workshop);
+
+      // 4 Domed Pottery Kilns (کوره‌های سفالگری گنبدی)
+      const kilnMat = new THREE.MeshStandardMaterial({ color: 0x9e623c, roughness: 0.9 });
+      const kilnPositions = [
+        { x: -4.5, z: 2.5 },
+        { x: -1.0, z: 3.5 },
+        { x: 2.8, z: 2.2 },
+        { x: 5.5, z: -1.0 }
+      ];
+
+      kilnPositions.forEach(kp => {
+        const kiln = new THREE.Group();
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.5, 1.5, 14), kilnMat);
+        base.position.y = 0.75;
+        base.castShadow = true;
+        kiln.add(base);
+
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), kilnMat);
+        dome.position.y = 1.5;
+        dome.castShadow = true;
+        kiln.add(dome);
+
+        // Chimney vent
+        const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 0.6, 10), kilnMat);
+        vent.position.y = 2.95;
+        kiln.add(vent);
+
+        kiln.position.set(kp.x, 0, kp.z);
+        indGroup.add(kiln);
+
+        // Create smoke particles above each active kiln
+        for (let s = 0; s < 7; s++) {
+          const smokeMat = new THREE.MeshBasicMaterial({
+            color: 0xd6d3d1,
+            transparent: true,
+            opacity: 0.32
+          });
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.28 + Math.random() * 0.25, 8, 8), smokeMat);
+          p.position.set(-24 + kp.x, 3.8 + s * 0.85, -18 + kp.z);
+          p.userData = {
+            baseX: -24 + kp.x,
+            baseZ: -18 + kp.z,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.015 + Math.random() * 0.01
+          };
+          smokeParticles.push(p);
+          goldenEraGroup.add(p);
+        }
+      });
+
+      // Rows of freshly painted pottery jars drying in the sun
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xd9a773, roughness: 0.65 });
+      for (let p = 0; p < 12; p++) {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.45, 10), potMat);
+        pot.position.set(-3 + (p % 6) * 0.85, 0.25, 6.2 + Math.floor(p / 6) * 0.8);
+        pot.castShadow = true;
+        indGroup.add(pot);
+      }
+
+      indGroup.traverse(c => {
+        if (c.isMesh) {
+          c.userData = { zoneId: 'industrial' };
+          interactiveBuildings.push(c);
+        }
+      });
+      goldenEraGroup.add(indGroup);
+
+      // 4. TRADE PLAZA & BAZAAR (میدان دادوستد و کاروان‌سرا)
+      const bazaarGroup = new THREE.Group();
+      bazaarGroup.position.set(8, 0.6, -16);
+
+      const clothColors = [0xb91c1c, 0x1d4ed8, 0xd97706, 0x047857];
+      for (let i = 0; i < 6; i++) {
+        const stall = new THREE.Group();
+        const sx = (i % 3) * 4.5 - 4.5;
+        const sz = Math.floor(i / 3) * 6.5 - 3;
+
+        // Wooden Canopy Poles
+        const canopyMat = new THREE.MeshStandardMaterial({
+          color: clothColors[i % clothColors.length],
+          roughness: 0.85,
+          side: THREE.DoubleSide
+        });
+        const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 2.4), canopyMat);
+        canopy.position.y = 2.4;
+        canopy.rotation.z = 0.08;
+        canopy.castShadow = true;
+        stall.add(canopy);
+
+        for (const px of [-1.4, 1.4]) {
+          for (const pz of [-1.0, 1.0]) {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), woodMat);
+            pole.position.set(px, 1.2, pz);
+            stall.add(pole);
+          }
+        }
+
+        // Trade Goods Table & Lapis Lazuli / Grain Sacks
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.75, 1.1), mudMat);
+        counter.position.y = 0.38;
+        stall.add(counter);
+
+        const lapisPile = new THREE.Mesh(
+          new THREE.ConeGeometry(0.35, 0.35, 7),
+          new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.4 })
+        );
+        lapisPile.position.set(-0.5, 0.9, 0);
+        stall.add(lapisPile);
+
+        stall.position.set(sx, 0, sz);
+        bazaarGroup.add(stall);
+      }
+
+      bazaarGroup.traverse(c => {
+        if (c.isMesh) {
+          c.userData = { zoneId: 'bazaar' };
+          interactiveBuildings.push(c);
+        }
+      });
+      goldenEraGroup.add(bazaarGroup);
+
+      // 5. ANCIENT NECROPOLIS (گورستان باستانی در بخش جنوب‌غربی)
+      const necGroup = new THREE.Group();
+      necGroup.position.set(-22, 0.4, 22);
+
+      const tombMat = new THREE.MeshStandardMaterial({ map: mudTex, color: 0xb88c5e, roughness: 0.94 });
+      for (let t = 0; t < 18; t++) {
+        const tx = (t % 6) * 3.4 - 8.5 + (Math.random() - 0.5) * 0.8;
+        const tz = Math.floor(t / 6) * 3.8 - 4 + (Math.random() - 0.5) * 0.8;
+
+        const tomb = new THREE.Group();
+        const mound = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 1.35), tombMat);
+        mound.position.y = 0.42;
+        mound.castShadow = true;
+        mound.receiveShadow = true;
+        tomb.add(mound);
+
+        // Vaulted mudbrick cap
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.68, 2.05, 8), tombMat);
+        cap.rotation.z = Math.PI / 2;
+        cap.position.y = 0.82;
+        tomb.add(cap);
+
+        tomb.position.set(tx, 0, tz);
+        necGroup.add(tomb);
+      }
+
+      necGroup.traverse(c => {
+        if (c.isMesh) {
+          c.userData = { zoneId: 'necropolis' };
+          interactiveBuildings.push(c);
+        }
+      });
+      goldenEraGroup.add(necGroup);
+    }
+
+    function buildModernRuinsCity() {
+      // Eroded archaeological ruins state (وضعیت امروزی محوطه ثبت‌شده در یونسکو)
+      const ruinsTex = createMudbrickTexture(true);
+      const ruinMat = new THREE.MeshStandardMaterial({
+        map: ruinsTex,
+        color: 0xc2a884,
+        roughness: 0.98
+      });
+
+      // Eroded low walls across all sectors (no roofs, no trees, dried riverbed)
+      const ruinFootprints = [
+        // Eastern Residential excavated walls
+        { x: 10, z: 4, w: 5.5, d: 6.2, h: 1.1 },
+        { x: 17, z: 4, w: 5.2, d: 5.8, h: 0.95 },
+        { x: 23.5, z: 5, w: 4.8, d: 6.0, h: 1.2 },
+        { x: 10.5, z: 12, w: 5.8, d: 5.5, h: 1.0 },
+        { x: 17.5, z: 12.5, w: 5.4, d: 6.4, h: 1.3 },
+        { x: 24, z: 13, w: 5.0, d: 5.2, h: 0.85 },
+        // Central Monumental eroded mound
+        { x: -2, z: -2, w: 14.5, d: 12.5, h: 2.4 },
+        // Industrial eroded kiln bases
+        { x: -24, z: -18, w: 8.5, d: 7.5, h: 0.9 },
+        // Necropolis excavated trenches
+        { x: -22, z: 22, w: 16, d: 10, h: 0.45 }
+      ];
+
+      ruinFootprints.forEach(fp => {
+        const block = new THREE.Group();
+        block.position.set(fp.x, 0.5, fp.z);
+
+        // Hollow eroded mudbrick walls
+        const t = 0.42;
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(fp.w, fp.h, t), ruinMat);
+        w1.position.set(0, fp.h / 2, -fp.d / 2);
+        w1.castShadow = true;
+        block.add(w1);
+
+        const w2 = new THREE.Mesh(new THREE.BoxGeometry(fp.w * 0.85, fp.h * 0.8, t), ruinMat);
+        w2.position.set(0.2, fp.h * 0.4, fp.d / 2);
+        w2.castShadow = true;
+        block.add(w2);
+
+        const w3 = new THREE.Mesh(new THREE.BoxGeometry(t, fp.h * 0.9, fp.d), ruinMat);
+        w3.position.set(-fp.w / 2, fp.h * 0.45, 0);
+        w3.castShadow = true;
+        block.add(w3);
+
+        const w4 = new THREE.Mesh(new THREE.BoxGeometry(t, fp.h * 0.75, fp.d * 0.9), ruinMat);
+        w4.position.set(fp.w / 2, fp.h * 0.37, 0);
+        w4.castShadow = true;
+        block.add(w4);
+
+        // Interior partition wall
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(fp.w * 0.9, fp.h * 0.7, 0.3), ruinMat);
+        inner.position.set(0, fp.h * 0.35, 0);
+        block.add(inner);
+
+        ruinsEraGroup.add(block);
+      });
+
+      // Archaeological protective shading canopy over a key trench (سایه‌بان حفاظتی میراث فرهنگی)
+      const shelterMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.7, side: THREE.DoubleSide });
+      const shelterRoof = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.12, 6.5), shelterMat);
+      shelterRoof.position.set(17.5, 3.2, 12.5);
+      ruinsEraGroup.add(shelterRoof);
+    }
+
+    function buildDailyLifeNPCs() {
+      // Stylized Bronze Age Sistan inhabitants walking & working in Golden Era
+      const tunicColors = [0xf5f5f4, 0xd97706, 0x1e3a8a, 0x991b1b, 0x065f46];
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68b59, roughness: 0.7 });
+
+      const paths = [
+        { x1: 6, z1: 2, x2: 6, z2: 20 },
+        { x1: 14, z1: -2, x2: 14, z2: 18 },
+        { x1: -10, z1: -14, x2: 12, z2: -14 },
+        { x1: -20, z1: -12, x2: -14, z2: -22 },
+        { x1: 4, z1: -18, x2: 24, z2: -10 },
+        { x1: -6, z1: 8, x2: 8, z2: 8 },
+        { x1: 25, z1: -6, x2: 25, z2: 16 }
+      ];
+
+      paths.forEach((path, idx) => {
+        const person = new THREE.Group();
+        const tunicMat = new THREE.MeshStandardMaterial({
+          color: tunicColors[idx % tunicColors.length],
+          roughness: 0.85
+        });
+
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.15, 8), tunicMat);
+        body.position.y = 0.72;
+        body.castShadow = true;
+        person.add(body);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), skinMat);
+        head.position.y = 1.48;
+        head.castShadow = true;
+        person.add(head);
+
+        person.position.set(path.x1, 0.55, path.z1);
+        goldenEraGroup.add(person);
+
+        npcs.push({
+          mesh: person,
+          path,
+          t: Math.random(),
+          dir: 1,
+          speed: 0.0022 + Math.random() * 0.0015
+        });
+      });
+    }
+
+    // -------------------------
+    // E. 3D HOTSPOT LABELS
+    // -------------------------
+    const HOTSPOT_COORDS = [
+      { zoneId: 'residential', label: 'محله‌های مسکونی شرقی', pos: new THREE.Vector3(16, 4.8, 11) },
+      { zoneId: 'monumental', label: 'بناهای یادمانی مرکزی', pos: new THREE.Vector3(-2, 7.2, -2) },
+      { zoneId: 'industrial', label: 'کارگاه‌های سفالگری و جواهرسازی', pos: new THREE.Vector3(-24, 4.5, -18) },
+      { zoneId: 'bazaar', label: 'میدان دادوستد و بازار', pos: new THREE.Vector3(8, 3.8, -16) },
+      { zoneId: 'necropolis', label: 'گورستان باستانی', pos: new THREE.Vector3(-22, 2.8, 22) },
+      { zoneId: 'river', label: 'شاخه رودخانه هیرمند', pos: new THREE.Vector3(35, 2.5, 4) }
+    ];
+
+    function createHotspotDOMElements() {
+      const layer = document.getElementById('hotspots-layer');
+      layer.innerHTML = '';
+
+      HOTSPOT_COORDS.forEach(item => {
+        const el = document.createElement('button');
+        el.className = 'hotspot-marker museum-glass px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-bold text-amber-200 hover:text-white shadow-lg';
+        el.dataset.zoneId = item.zoneId;
+        el.innerHTML = `
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+          </span>
+          <span>${item.label}</span>
+        `;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openZoneInfoDrawer(item.zoneId, true);
+        });
+        layer.appendChild(el);
+        item.el = el;
+      });
+    }
+
+    function updateHotspotsProjection() {
+      const container = document.getElementById('main-canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const welcomeVisible = !document.getElementById('welcome-screen').classList.contains('hidden');
+
+      HOTSPOT_COORDS.forEach(item => {
+        if (!item.el) return;
+        if (!showLabels || welcomeVisible) {
+          item.el.style.display = 'none';
+          return;
+        }
+
+        const projected = item.pos.clone().project(camera);
+        if (projected.z > 1) {
+          item.el.style.display = 'none';
+          return;
+        }
+
+        const x = (projected.x * 0.5 + 0.5) * w;
+        const y = (-projected.y * 0.5 + 0.5) * h;
+        item.el.style.display = 'flex';
+        item.el.style.left = `${x}px`;
+        item.el.style.top = `${y}px`;
+      });
+    }
+
+    // -------------------------
+    // F. CAMERA NAVIGATION & INTERACTION
+    // -------------------------
+    function setupNavigationEvents(domElement) {
+      // Mouse Orbit & Click Detection
+      let downX = 0, downY = 0;
+
+      domElement.addEventListener('mousedown', (e) => {
+        camState.isDragging = true;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
+        camState.goalPos = null;
+        camState.goalTarget = null;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!camState.isDragging) return;
+        const dx = e.clientX - camState.lastX;
+        const dy = e.clientY - camState.lastY;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+
+        camState.yaw -= dx * 0.0045;
+        camState.pitch = Math.max(-1.35, Math.min(0.45, camState.pitch - dy * 0.004));
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!camState.isDragging) return;
+        camState.isDragging = false;
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (dist < 5) {
+          handleSceneClick(e.clientX, e.clientY);
+        }
+      });
+
+      // Zoom with Wheel
+      domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.goalPos = null;
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        camState.pos.addScaledVector(forward, -e.deltaY * 0.025);
+        camState.pos.y = Math.max(1.8, Math.min(95, camState.pos.y));
+      }, { passive: false });
+
+      // Touch Support
+      let lastTouchDist = 0;
+      domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camState.isDragging = true;
+          camState.lastX = e.touches[0].clientX;
+          camState.lastY = e.touches[0].clientY;
+          downX = camState.lastX;
+          downY = camState.lastY;
+          camState.goalPos = null;
+        } else if (e.touches.length === 2) {
+          lastTouchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      domElement.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && camState.isDragging) {
+          const dx = e.touches[0].clientX - camState.lastX;
+          const dy = e.touches[0].clientY - camState.lastY;
+          camState.lastX = e.touches[0].clientX;
+          camState.lastY = e.touches[0].clientY;
+          camState.yaw -= dx * 0.0055;
+          camState.pitch = Math.max(-1.35, Math.min(0.45, camState.pitch - dy * 0.005));
+        } else if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const delta = dist - lastTouchDist;
+          lastTouchDist = dist;
+          const forward = new THREE.Vector3();
+          camera.getWorldDirection(forward);
+          camState.pos.addScaledVector(forward, delta * 0.06);
+          camState.pos.y = Math.max(1.8, Math.min(95, camState.pos.y));
+        }
+      }, { passive: true });
+
+      domElement.addEventListener('touchend', () => {
+        camState.isDragging = false;
+      });
+
+      // Keyboard WASD / Arrows
+      window.addEventListener('keydown', (e) => {
+        camState.keys[e.code] = true;
+        if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+          camState.goalPos = null;
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        camState.keys[e.code] = false;
+      });
+
+      // On-Screen Touch D-Pad
+      document.querySelectorAll('.nav-pad-btn').forEach(btn => {
+        const dir = btn.dataset.move;
+        const startMove = () => {
+          camState.goalPos = null;
+          camState.keys['PAD_' + dir] = true;
+        };
+        const stopMove = () => {
+          camState.keys['PAD_' + dir] = false;
+        };
+        btn.addEventListener('mousedown', startMove);
+        btn.addEventListener('mouseup', stopMove);
+        btn.addEventListener('mouseleave', stopMove);
+        btn.addEventListener('touchstart', (e) => { e.preventDefault(); startMove(); });
+        btn.addEventListener('touchend', stopMove);
+      });
+    }
+
+    function handleSceneClick(clientX, clientY) {
+      const container = document.getElementById('main-canvas-container');
+      const rect = container.getBoundingClientRect();
+      mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveBuildings, false);
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        if (hit.userData && hit.userData.zoneId) {
+          openZoneInfoDrawer(hit.userData.zoneId, false);
+        }
+      }
+    }
+
+    function flyCameraTo(posObj, targetObj) {
+      camState.goalPos = new THREE.Vector3(posObj.x, posObj.y, posObj.z);
+      camState.goalTarget = new THREE.Vector3(targetObj.x, targetObj.y, targetObj.z);
+    }
+
+    function updateCameraMovement() {
+      const welcomeVisible = !document.getElementById('welcome-screen').classList.contains('hidden');
+      if (welcomeVisible) {
+        // Gentle cinematic orbit while Welcome Screen is visible
+        const t = performance.now() * 0.00018;
+        camera.position.set(Math.sin(t) * 56, 36, Math.cos(t) * 56);
+        camera.lookAt(0, 2, 0);
+        return;
+      }
+
+      // Smooth flight transition if goalPos is active
+      if (camState.goalPos && camState.goalTarget) {
+        camState.pos.lerp(camState.goalPos, 0.055);
+        camera.position.copy(camState.pos);
+        camera.lookAt(camState.goalTarget);
+
+        // Sync yaw/pitch with current look direction
+        const dir = new THREE.Vector3().subVectors(camState.goalTarget, camState.pos).normalize();
+        camState.pitch = Math.asin(Math.max(-0.99, Math.min(0.99, dir.y)));
+        camState.yaw = Math.atan2(-dir.x, -dir.z);
+
+        if (camState.pos.distanceTo(camState.goalPos) < 0.25) {
+          camState.goalPos = null;
+          camState.goalTarget = null;
+        }
+        return;
+      }
+
+      // Free WASD / Arrow movement
+      const moveSpeed = 0.42;
+      const forward = new THREE.Vector3(-Math.sin(camState.yaw), 0, -Math.cos(camState.yaw));
+      const right = new THREE.Vector3(Math.cos(camState.yaw), 0, -Math.sin(camState.yaw));
+
+      if (camState.keys['KeyW'] || camState.keys['ArrowUp'] || camState.keys['PAD_forward']) {
+        camState.pos.addScaledVector(forward, moveSpeed);
+      }
+      if (camState.keys['KeyS'] || camState.keys['ArrowDown'] || camState.keys['PAD_backward']) {
+        camState.pos.addScaledVector(forward, -moveSpeed);
+      }
+      if (camState.keys['KeyA'] || camState.keys['ArrowLeft'] || camState.keys['PAD_left']) {
+        camState.pos.addScaledVector(right, -moveSpeed);
+      }
+      if (camState.keys['KeyD'] || camState.keys['ArrowRight'] || camState.keys['PAD_right']) {
+        camState.pos.addScaledVector(right, moveSpeed);
+      }
+      if (camState.keys['KeyE']) {
+        camState.pos.y += 0.3;
+      }
+      if (camState.keys['KeyQ']) {
+        camState.pos.y -= 0.3;
+      }
+
+      // Clamp boundaries
+      camState.pos.x = Math.max(-85, Math.min(85, camState.pos.x));
+      camState.pos.z = Math.max(-85, Math.min(85, camState.pos.z));
+      camState.pos.y = Math.max(1.7, Math.min(90, camState.pos.y));
+
+      camera.position.copy(camState.pos);
+      const lookTarget = new THREE.Vector3(
+        camState.pos.x - Math.sin(camState.yaw) * Math.cos(camState.pitch),
+        camState.pos.y + Math.sin(camState.pitch),
+        camState.pos.z - Math.cos(camState.yaw) * Math.cos(camState.pitch)
+      );
+      camera.lookAt(lookTarget);
+    }
+
+    function updateAnimations() {
+      // Animate Pottery Kiln Smoke
+      if (!isRuinsMode) {
+        smokeParticles.forEach(p => {
+          p.position.y += p.userData.speed;
+          p.position.x = p.userData.baseX + Math.sin(performance.now() * 0.001 + p.userData.phase) * 0.45;
+          if (p.position.y > 9.5) {
+            p.position.y = 3.6;
+          }
+        });
+
+        // Animate Daily Life Citizens walking
+        npcs.forEach(npc => {
+          npc.t += npc.speed * npc.dir;
+          if (npc.t >= 1) { npc.t = 1; npc.dir = -1; }
+          if (npc.t <= 0) { npc.t = 0; npc.dir = 1; }
+
+          const nx = npc.path.x1 + (npc.path.x2 - npc.path.x1) * npc.t;
+          const nz = npc.path.z1 + (npc.path.z2 - npc.path.z1) * npc.t;
+          npc.mesh.position.set(nx, 0.55 + Math.abs(Math.sin(npc.t * 45)) * 0.05, nz);
+        });
+      }
+    }
+
+    function animateMainLoop() {
+      requestAnimationFrame(animateMainLoop);
+      updateCameraMovement();
+      updateAnimations();
+      updateHotspotsProjection();
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('main-canvas-container');
+      if (!container || !renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // -------------------------
+    // G. ERA COMPARISON (قبل و بعد شهر)
+    // -------------------------
+    function setEraMode(mode) {
+      isRuinsMode = (mode === 'ruins');
+      goldenEraGroup.visible = !isRuinsMode;
+      ruinsEraGroup.visible = isRuinsMode;
+
+      const btnGolden = document.getElementById('btn-era-golden');
+      const btnRuins = document.getElementById('btn-era-ruins');
+      const banner = document.getElementById('ruins-comparison-banner');
+      const zoneLabel = document.getElementById('current-zone-label');
+
+      if (isRuinsMode) {
+        scene.background = new THREE.Color(0xdcc29e);
+        scene.fog = new THREE.FogExp2(0xdcc29e, 0.0068);
+        sunLight.intensity = 1.55;
+        btnRuins.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-stone-950 shadow transition cursor-pointer';
+        btnGolden.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-stone-300 hover:text-white transition cursor-pointer';
+        banner.classList.remove('hidden');
+        zoneLabel.textContent = 'وضعیت امروزی محوطه باستانی • میراث جهانی یونسکو';
+      } else {
+        scene.background = new THREE.Color(0xe6c391);
+        scene.fog = new THREE.FogExp2(0xe6c391, 0.0052);
+        sunLight.intensity = 1.35;
+        btnGolden.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-stone-950 shadow transition cursor-pointer';
+        btnRuins.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-stone-300 hover:text-white transition cursor-pointer';
+        banner.classList.add('hidden');
+        zoneLabel.textContent = 'دوران شکوفایی شهر سوخته (۳۲۰۰–۱۸۰۰ پ.م)';
+      }
+    }
+
+    // -------------------------
+    // H. SMART INFO DRAWER & SVG ARCHAEOLOGICAL ILLUSTRATIONS
+    // -------------------------
+    function getArchaeologicalSVG(type) {
+      const svgs = {
+        house: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <rect x="30" y="35" width="260" height="70" fill="#78350f" fill-opacity="0.35" stroke="#fbbf24" stroke-width="2" rx="6"/>
+          <line x1="140" y1="35" x2="140" y2="105" stroke="#fbbf24" stroke-width="2"/>
+          <line x1="215" y1="35" x2="215" y2="105" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="85" cy="70" r="16" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="85" y="74" fill="#fef3c7" font-size="10" text-anchor="middle">حیاط مرکزی</text>
+          <text x="177" y="74" fill="#fef3c7" font-size="10" text-anchor="middle">اتاق نشیمن</text>
+          <text x="252" y="74" fill="#fef3c7" font-size="10" text-anchor="middle">انبار غله</text>
+          <text x="160" y="22" fill="#fde68a" font-size="11" font-weight="bold" text-anchor="middle">پلان مستند خانه خشتی در بخش مسکونی شرقی</text>
+        </svg>`,
+        monument: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <rect x="45" y="42" width="230" height="55" fill="#92400e" fill-opacity="0.4" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="55" y="34" width="12" height="8" fill="#fbbf24"/>
+          <rect x="95" y="34" width="12" height="8" fill="#fbbf24"/>
+          <rect x="135" y="34" width="12" height="8" fill="#fbbf24"/>
+          <rect x="175" y="34" width="12" height="8" fill="#fbbf24"/>
+          <rect x="215" y="34" width="12" height="8" fill="#fbbf24"/>
+          <rect x="253" y="34" width="12" height="8" fill="#fbbf24"/>
+          <text x="160" y="74" fill="#fef3c7" font-size="11" font-weight="bold" text-anchor="middle">نمای فرضی تالار بزرگ با دیوارهای پشت‌بنددار</text>
+          <text x="160" y="20" fill="#fde68a" font-size="10" text-anchor="middle">بازسازی بر پایه پی‌های خشتی قطور مرکز شهر</text>
+        </svg>`,
+        kiln: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <path d="M 80 100 L 80 65 A 45 40 0 0 1 170 65 L 170 100 Z" fill="#9a3412" fill-opacity="0.45" stroke="#fb923c" stroke-width="2"/>
+          <line x1="80" y1="72" x2="170" y2="72" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="125" y="56" fill="#fef3c7" font-size="10" text-anchor="middle">محفظه پخت سفال</text>
+          <text x="125" y="90" fill="#fed7aa" font-size="10" text-anchor="middle">اتاقک آتش زیرین</text>
+          <circle cx="235" cy="65" r="24" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          <text x="235" y="69" fill="#bae6fd" font-size="9" text-anchor="middle">تراش لاجورد</text>
+        </svg>`,
+        bazaar: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <line x1="160" y1="25" x2="160" y2="95" stroke="#fbbf24" stroke-width="2.5"/>
+          <line x1="95" y1="45" x2="225" y2="45" stroke="#fbbf24" stroke-width="2.5"/>
+          <polygon points="95,45 80,75 110,75" fill="none" stroke="#34d399" stroke-width="2"/>
+          <polygon points="225,45 210,75 240,75" fill="none" stroke="#34d399" stroke-width="2"/>
+          <text x="160" y="110" fill="#fef3c7" font-size="11" text-anchor="middle">ترازوی سنگی استاندارد و شبکه تجارت میان‌رودان تا سند</text>
+        </svg>`,
+        necropolis: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <rect x="60" y="45" width="90" height="50" rx="6" fill="#4c1d95" fill-opacity="0.35" stroke="#a78bfa" stroke-width="2"/>
+          <rect x="170" y="45" width="90" height="50" rx="6" fill="#4c1d95" fill-opacity="0.35" stroke="#a78bfa" stroke-width="2"/>
+          <text x="105" y="74" fill="#ede9fe" font-size="10" text-anchor="middle">گور ۶۷۰۵ (چشم مصنوعی)</text>
+          <text x="215" y="74" fill="#ede9fe" font-size="10" text-anchor="middle">گور ۷۳۱ (تخته بازی)</text>
+          <text x="160" y="25" fill="#ddd6fe" font-size="11" font-weight="bold" text-anchor="middle">گورستان باستانی در جنوب‌غربی محوطه</text>
+        </svg>`,
+        river: `<svg viewBox="0 0 320 120" class="w-full h-full">
+          <path d="M 20 80 Q 95 45 160 75 T 300 65" fill="none" stroke="#38bdf8" stroke-width="14" stroke-opacity="0.55"/>
+          <path d="M 20 80 Q 95 45 160 75 T 300 65" fill="none" stroke="#bae6fd" stroke-width="3"/>
+          <text x="160" y="30" fill="#e0f2fe" font-size="11" font-weight="bold" text-anchor="middle">شاخه رودخانه هیرمند و تالاب هامون در هزاره سوم پ.م</text>
+        </svg>`
+      };
+      return svgs[type] || svgs.house;
+    }
+
+    function openZoneInfoDrawer(zoneId, shouldFly = false) {
+      const data = ZONES_DATA[zoneId];
+      if (!data) return;
+
+      selectedZoneId = zoneId;
+      document.getElementById('info-title').textContent = data.title;
+      document.getElementById('info-history').textContent = data.history;
+      document.getElementById('info-usage').textContent = data.usage;
+      document.getElementById('info-significance').textContent = data.significance;
+      document.getElementById('info-illustration').innerHTML = getArchaeologicalSVG(data.svgType);
+
+      const badgeEl = document.getElementById('info-badge');
+      badgeEl.textContent = data.badge;
+      if (data.badgeType === 'documented') {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/35';
+      } else {
+        badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold mb-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/35';
+      }
+
+      const ul = document.getElementById('info-findings');
+      ul.innerHTML = '';
+      data.findings.forEach(f => {
+        const li = document.createElement('li');
+        li.textContent = f;
+        ul.appendChild(li);
+      });
+
+      document.getElementById('info-drawer').classList.remove('hidden');
+      document.getElementById('current-zone-label').textContent = data.title;
+
+      if (shouldFly) {
+        flyCameraTo(data.camPos, data.target);
+      }
+    }
+
+    // -------------------------
+    // I. VIRTUAL TOUR GUIDE SYSTEM
+    // -------------------------
+    let currentTourIdx = 0;
+
+    function startVirtualTour(idx = 0) {
+      currentTourIdx = idx;
+      document.getElementById('tour-guide-panel').classList.remove('hidden');
+      renderTourStep();
+    }
+
+    function renderTourStep() {
+      const stop = TOUR_STOPS[currentTourIdx];
+      document.getElementById('tour-step-counter').textContent = `ایستگاه ${currentTourIdx + 1} از ${TOUR_STOPS.length}`;
+      document.getElementById('tour-title').textContent = stop.title;
+      document.getElementById('tour-accuracy-badge').textContent = stop.badge;
+      document.getElementById('tour-text').textContent = stop.text;
+
+      // Dots
+      const dotsEl = document.getElementById('tour-dots');
+      dotsEl.innerHTML = '';
+      TOUR_STOPS.forEach((_, i) => {
+        const d = document.createElement('span');
+        d.className = `w-2 h-2 rounded-full transition ${i === currentTourIdx ? 'bg-amber-400 w-4' : 'bg-stone-600'}`;
+        dotsEl.appendChild(d);
+      });
+
+      flyCameraTo(stop.camPos, stop.target);
+    }
+
+    // -------------------------
+    // J. ARCHAEOLOGIST STUDIO (3D ARTIFACT INSPECTOR)
+    // -------------------------
+    let artScene, artCamera, artRenderer, currentArtMesh;
+    let artWireframe = false;
+    let gobletSpinning = true;
+    let currentArtifactId = 'eye';
+    let artRotX = 0.25, artRotY = 0.5, artZoom = 4.2;
+
+    function initArtifactStudio() {
+      const listEl = document.getElementById('artifact-list');
+      listEl.innerHTML = '';
+
+      ARTIFACTS_DATA.forEach(art => {
+        const btn = document.createElement('button');
+        btn.className = 'art-select-btn shrink-0 lg:shrink text-right p-3 rounded-2xl bg-stone-900/90 hover:bg-amber-600/25 border border-amber-500/20 transition cursor-pointer';
+        btn.dataset.artId = art.id;
+        btn.innerHTML = `
+          <div class="font-bold text-xs text-amber-200">${art.title}</div>
+          <div class="text-[10px] text-stone-400 mt-0.5 truncate">${art.period}</div>
+        `;
+        btn.addEventListener('click', () => selectArtifact(art.id));
+        listEl.appendChild(btn);
+      });
+
+      const container = document.getElementById('artifact-canvas-container');
+      artScene = new THREE.Scene();
+
+      artCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+      artCamera.position.set(0, 0.6, artZoom);
+
+      artRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      artRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(artRenderer.domElement);
+
+      const aLight1 = new THREE.DirectionalLight(0xfff4dc, 1.5);
+      aLight1.position.set(4, 6, 5);
+      artScene.add(aLight1);
+
+      const aLight2 = new THREE.DirectionalLight(0x93c5fd, 0.6);
+      aLight2.position.set(-5, -2, -4);
+      artScene.add(aLight2);
+
+      artScene.add(new THREE.AmbientLight(0xffffff, 0.45));
+
+      // Drag to rotate 360 & Wheel to Zoom
+      let dragging = false, lx = 0, ly = 0;
+      container.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        artRotY += (e.clientX - lx) * 0.012;
+        artRotX += (e.clientY - ly) * 0.012;
+        lx = e.clientX; ly = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+
+      container.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          dragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      container.addEventListener('touchmove', e => {
+        if (dragging && e.touches.length === 1) {
+          artRotY += (e.touches[0].clientX - lx) * 0.014;
+          artRotX += (e.touches[0].clientY - ly) * 0.014;
+          lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', () => { dragging = false; });
+
+      container.addEventListener('wheel', e => {
+        e.preventDefault();
+        artZoom = Math.max(2.1, Math.min(7.5, artZoom + e.deltaY * 0.004));
+      }, { passive: false });
+
+      selectArtifact('eye');
+      animateArtifactLoop();
+    }
+
+    function buildArtifact3DMesh(id) {
+      const group = new THREE.Group();
+
+      if (id === 'eye') {
+        // 4,800-year-old Bitumen & Gold Artificial Eye
+        const bitumenMat = new THREE.MeshStandardMaterial({ color: 0x29211b, roughness: 0.35, metalness: 0.2 });
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.05, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.62), bitumenMat);
+        sphere.rotation.x = Math.PI / 2;
+        group.add(sphere);
+
+        // Central Gold Iris Ring
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.88 });
+        const irisRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.032, 12, 32), goldMat);
+        irisRing.position.z = 0.99;
+        group.add(irisRing);
+
+        // Radial Gold Capillaries (مویرگ‌های طلایی)
+        for (let i = 0; i < 16; i++) {
+          const angle = (i / 16) * Math.PI * 2;
+          const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.56, 6), goldMat);
+          wire.position.set(Math.cos(angle) * 0.62, Math.sin(angle) * 0.62, 0.82);
+          wire.rotation.z = angle + Math.PI / 2;
+          wire.rotation.y = 0.35;
+          group.add(wire);
+        }
+      } else if (id === 'skull') {
+        // Trepanated Skull Model (جمجمه جراحی‌شده)
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xe7dcc8, roughness: 0.65 });
+        const cranium = new THREE.Mesh(new THREE.SphereGeometry(1.05, 28, 28), boneMat);
+        cranium.scale.set(0.88, 1.05, 1.12);
+        cranium.position.y = 0.2;
+        group.add(cranium);
+
+        const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.85), boneMat);
+        jaw.position.set(0, -0.58, 0.35);
+        group.add(jaw);
+
+        // Eye sockets
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), darkMat);
+        eyeL.position.set(-0.32, 0.05, 0.95);
+        group.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), darkMat);
+        eyeR.position.set(0.32, 0.05, 0.95);
+        group.add(eyeR);
+
+        // Highlighted Triangular Surgical Trepanation Site
+        const surgeryMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, emissive: 0x7f1d1d });
+        const patch = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.08, 3), surgeryMat);
+        patch.position.set(0.45, 0.92, -0.1);
+        patch.rotation.z = -0.45;
+        group.add(patch);
+      } else if (id === 'boardgame') {
+        // 60-Square Ancient Board Game
+        const ebonyMat = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.45 });
+        const board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.45), ebonyMat);
+        group.add(board);
+
+        // Coiled Serpent Squares (خانه‌های بازی)
+        const cellMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 });
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 10; c++) {
+            const cell = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.32), cellMat);
+            cell.position.set(-1.0 + c * 0.22, 0.09, -0.42 + r * 0.42);
+            group.add(cell);
+          }
+        }
+
+        // Turquoise & Lapis Game Pieces
+        const turqMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.3 });
+        const lapisMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3 });
+        for (let p = 0; p < 6; p++) {
+          const piece = new THREE.Mesh(
+            new THREE.ConeGeometry(0.08, 0.26, 10),
+            p % 2 === 0 ? turqMat : lapisMat
+          );
+          piece.position.set(-0.8 + p * 0.32, 0.22, (p % 2 === 0 ? -0.42 : 0.42));
+          group.add(piece);
+        }
+      } else if (id === 'goblet') {
+        // Famous Painted Goblet with 5-Frame Goat Animation
+        const gobletTex = createGobletAnimationTexture();
+        const gobletMat = new THREE.MeshStandardMaterial({
+          map: gobletTex,
+          roughness: 0.55,
+          side: THREE.DoubleSide
+        });
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.68, 1.45, 36, 1, true), gobletMat);
+        cup.position.y = 0.35;
+        group.add(cup);
+
+        const clayMat = new THREE.MeshStandardMaterial({ color: 0xc99c68, roughness: 0.7 });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.65, 20), clayMat);
+        stem.position.y = -0.68;
+        group.add(stem);
+
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.14, 24), clayMat);
+        foot.position.y = -1.02;
+        group.add(foot);
+      } else if (id === 'ruler') {
+        // Half-Millimeter Precision Ebony Ruler
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x452715, roughness: 0.4 });
+        const ruler = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 0.42), woodMat);
+        group.add(ruler);
+
+        const tickMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+        for (let i = -12; i <= 12; i++) {
+          const isMajor = (i % 5 === 0);
+          const tick = new THREE.Mesh(
+            new THREE.BoxGeometry(0.018, 0.02, isMajor ? 0.26 : 0.15),
+            tickMat
+          );
+          tick.position.set(i * 0.1, 0.075, -0.06);
+          group.add(tick);
+        }
+      } else if (id === 'jewelry') {
+        // Lapis Lazuli & Turquoise Necklace + Cylinder Seal
+        const lapisMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.25, metalness: 0.15 });
+        const turqMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.3 });
+        const carnelianMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.25 });
+
+        const count = 18;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const beadMat = [lapisMat, turqMat, carnelianMat][i % 3];
+          const bead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), beadMat);
+          bead.position.set(Math.cos(angle) * 1.05, Math.sin(angle) * 1.05, 0);
+          group.add(bead);
+        }
+
+        // Central Cylinder Seal (مهر استوانه‌ای)
+        const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.65, 18), lapisMat);
+        seal.position.set(0, -1.25, 0);
+        seal.rotation.z = Math.PI / 2;
+        group.add(seal);
+      }
+
+      return group;
+    }
+
+    function selectArtifact(id) {
+      currentArtifactId = id;
+      const data = ARTIFACTS_DATA.find(a => a.id === id);
+      if (!data) return;
+
+      document.querySelectorAll('.art-select-btn').forEach(btn => {
+        if (btn.dataset.artId === id) {
+          btn.className = 'art-select-btn shrink-0 lg:shrink text-right p-3 rounded-2xl bg-amber-500/25 border border-amber-400 transition cursor-pointer';
+        } else {
+          btn.className = 'art-select-btn shrink-0 lg:shrink text-right p-3 rounded-2xl bg-stone-900/90 hover:bg-amber-600/25 border border-amber-500/20 transition cursor-pointer';
+        }
+      });
+
+      document.getElementById('art-period').textContent = data.period;
+      document.getElementById('art-title').textContent = data.title;
+      document.getElementById('art-location').textContent = data.location;
+      document.getElementById('artifact-tag').textContent = data.tag;
+      document.getElementById('art-description').textContent = data.description;
+      document.getElementById('art-insight').textContent = data.insight;
+      document.getElementById('art-authenticity').textContent = data.authenticity;
+
+      const specialCtrl = document.getElementById('artifact-special-controls');
+      if (id === 'goblet') {
+        specialCtrl.classList.remove('hidden');
+        gobletSpinning = true;
+      } else {
+        specialCtrl.classList.add('hidden');
+      }
+
+      if (currentArtMesh) {
+        artScene.remove(currentArtMesh);
+      }
+      currentArtMesh = buildArtifact3DMesh(id);
+      applyArtifactWireframe(artWireframe);
+      artScene.add(currentArtMesh);
+    }
+
+    function applyArtifactWireframe(state) {
+      if (!currentArtMesh) return;
+      currentArtMesh.traverse(c => {
+        if (c.isMesh && c.material) {
+          c.material.wireframe = state;
+        }
+      });
+    }
+
+    function animateArtifactLoop() {
+      requestAnimationFrame(animateArtifactLoop);
+      const modal = document.getElementById('archaeologist-modal');
+      if (modal.classList.contains('hidden') || !artRenderer) return;
+
+      const container = document.getElementById('artifact-canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0 && (artRenderer.domElement.width !== w || artRenderer.domElement.height !== h)) {
+        artCamera.aspect = w / h;
+        artCamera.updateProjectionMatrix();
+        artRenderer.setSize(w, h);
+      }
+
+      artCamera.position.z = artZoom;
+
+      if (currentArtMesh) {
+        if (currentArtifactId === 'goblet' && gobletSpinning) {
+          artRotY += 0.045; // Continuous rotation to animate the 5-frame leaping goat!
+        } else {
+          artRotY += 0.004;
+        }
+        currentArtMesh.rotation.x = artRotX;
+        currentArtMesh.rotation.y = artRotY;
+      }
+
+      artRenderer.render(artScene, artCamera);
+    }
+
+    // -------------------------
+    // K. UI BUTTON WIRING & INITIALIZATION
+    // -------------------------
+    function enterMuseumWorld() {
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('top-hud').classList.remove('hidden');
+      document.getElementById('bottom-hud').classList.remove('hidden');
+    }
+
+    window.addEventListener('load', () => {
+      initMain3DWorld();
+      initArtifactStudio();
+      animateMainLoop();
+
+      // Welcome Screen Buttons
+      document.getElementById('btn-enter-city').addEventListener('click', () => {
+        enterMuseumWorld();
+        flyCameraTo({ x: 22, y: 12, z: 26 }, { x: 8, y: 2, z: 4 });
+      });
+
+      document.getElementById('btn-start-tour-welcome').addEventListener('click', () => {
+        enterMuseumWorld();
+        startVirtualTour(0);
+      });
+
+      document.getElementById('btn-archaeologist-welcome').addEventListener('click', () => {
+        enterMuseumWorld();
+        document.getElementById('archaeologist-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-history-welcome').addEventListener('click', () => {
+        enterMuseumWorld();
+        document.getElementById('history-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-map-welcome').addEventListener('click', () => {
+        enterMuseumWorld();
+        document.getElementById('map-modal').classList.remove('hidden');
+      });
+
+      // Top HUD Buttons
+      document.getElementById('btn-home').addEventListener('click', () => {
+        document.getElementById('welcome-screen').classList.remove('hidden');
+        document.getElementById('top-hud').classList.add('hidden');
+        document.getElementById('bottom-hud').classList.add('hidden');
+        document.getElementById('tour-guide-panel').classList.add('hidden');
+        document.getElementById('info-drawer').classList.add('hidden');
+      });
+
+      document.getElementById('btn-era-golden').addEventListener('click', () => setEraMode('golden'));
+      document.getElementById('btn-era-ruins').addEventListener('click', () => setEraMode('ruins'));
+      document.getElementById('btn-back-to-golden').addEventListener('click', () => setEraMode('golden'));
+
+      document.getElementById('btn-hud-tour').addEventListener('click', () => startVirtualTour(currentTourIdx));
+      document.getElementById('btn-hud-archaeologist').addEventListener('click', () => {
+        document.getElementById('archaeologist-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-hud-wonders').addEventListener('click', () => {
+        document.getElementById('history-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-hud-map').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+        const playing = museumAudio.toggle();
+        document.getElementById('audio-icon').textContent = playing ? '🔊' : '🔇';
+      });
+
+      // Bottom Camera Presets
+      document.getElementById('btn-cam-aerial').addEventListener('click', () => {
+        flyCameraTo({ x: 0, y: 52, z: 62 }, { x: 0, y: 2, z: 0 });
+      });
+      document.getElementById('btn-cam-street').addEventListener('click', () => {
+        flyCameraTo({ x: 13.5, y: 2.3, z: 16 }, { x: 13.5, y: 2.1, z: 2 });
+      });
+      document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+        showLabels = !showLabels;
+        e.currentTarget.textContent = `🏷️ برچسب مکان‌ها: ${showLabels ? 'روشن' : 'خاموش'}`;
+      });
+
+      // Virtual Tour Guide Controls
+      document.getElementById('btn-close-tour').addEventListener('click', () => {
+        document.getElementById('tour-guide-panel').classList.add('hidden');
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      });
+      document.getElementById('btn-tour-next').addEventListener('click', () => {
+        currentTourIdx = (currentTourIdx + 1) % TOUR_STOPS.length;
+        renderTourStep();
+      });
+      document.getElementById('btn-tour-prev').addEventListener('click', () => {
+        currentTourIdx = (currentTourIdx - 1 + TOUR_STOPS.length) % TOUR_STOPS.length;
+        renderTourStep();
+      });
+      document.getElementById('btn-tour-tts').addEventListener('click', () => {
+        museumAudio.speakPersian(TOUR_STOPS[currentTourIdx].text);
+      });
+
+      // Info Drawer Controls
+      document.getElementById('btn-close-info').addEventListener('click', () => {
+        document.getElementById('info-drawer').classList.add('hidden');
+      });
+      document.getElementById('btn-zoom-building').addEventListener('click', () => {
+        const data = ZONES_DATA[selectedZoneId];
+        if (data) flyCameraTo(data.camPos, data.target);
+      });
+      document.getElementById('btn-open-arch-from-info').addEventListener('click', () => {
+        document.getElementById('archaeologist-modal').classList.remove('hidden');
+      });
+
+      // Archaeologist Studio Controls
+      document.getElementById('btn-close-archaeologist').addEventListener('click', () => {
+        document.getElementById('archaeologist-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-art-wireframe').addEventListener('click', () => {
+        artWireframe = !artWireframe;
+        applyArtifactWireframe(artWireframe);
+      });
+      document.getElementById('btn-art-reset').addEventListener('click', () => {
+        artRotX = 0.25;
+        artRotY = 0.5;
+        artZoom = 4.2;
+      });
+      document.getElementById('btn-toggle-goblet-anim').addEventListener('click', () => {
+        gobletSpinning = !gobletSpinning;
+      });
+
+      // History & Map Modal Controls
+      document.getElementById('btn-close-history').addEventListener('click', () => {
+        document.getElementById('history-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-close-map').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.add('hidden');
+      });
+
+      document.querySelectorAll('.map-zone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const zId = btn.dataset.zone;
+          document.getElementById('map-modal').classList.add('hidden');
+          openZoneInfoDrawer(zId, true);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
