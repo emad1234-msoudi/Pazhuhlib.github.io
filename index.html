@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2e3440">
+  <meta name="description" content="PazhuhLib؛ کتابخانه‌ای برای نمایش پژوهش‌ها و ارائه‌های تعاملی HTML5">
+  <title>PazhuhLib — کتابخانه پژوهش‌ها</title>
+  <link rel="icon" href="assets/images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="صفحه اصلی PazhuhLib">
+      <img src="assets/images/logo.svg" alt="" width="38" height="38">
+      <span><strong>PazhuhLib</strong><small>کتابخانه پژوهش‌های تعاملی</small></span>
+    </a>
+    <a class="github-link" href="https://github.com/emad1234-msoudi/Pazhuhlib.github.io" target="_blank" rel="noreferrer">مخزن در GitHub ↗</a>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <p class="eyebrow">LEARN · EXPLORE · INTERACT</p>
+      <h1>هر پژوهش، یک تجربه</h1>
+      <p>پژوهش‌ها و ارائه‌های HTML5 را در یک کتابخانه‌ی ساده و تعاملی مرور کن.</p>
+    </section>
+
+    <section class="library" aria-label="کتابخانه پژوهش‌ها">
+      <div class="library-toolbar">
+        <label class="search-box">
+          <span class="sr-only">جست‌وجو در پژوهش‌ها</span>
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="جست‌وجوی عنوان، توضیحات یا برچسب…" autocomplete="off">
+        </label>
+        <label class="filter-label">
+          <span class="sr-only">دسته‌بندی</span>
+          <select id="category"><option value="all">همه دسته‌ها</option></select>
+        </label>
+      </div>
+      <div id="project-grid" class="project-grid" aria-live="polite">
+        <p class="status">در حال بارگذاری کتابخانه…</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="viewer" class="viewer">
+    <div class="viewer-bar">
+      <div class="viewer-heading"><strong id="viewer-title">پژوهش</strong><span id="viewer-description"></span></div>
+      <div class="viewer-actions">
+        <a id="open-project" class="icon-button" href="#" target="_blank" rel="noreferrer" title="باز کردن در زبانه جدید">↗</a>
+        <button id="fullscreen" class="icon-button" type="button" title="تمام‌صفحه">⛶</button>
+        <button id="close-viewer" class="icon-button close-button" type="button" title="بستن">✕</button>
+      </div>
+    </div>
+    <div class="frame-wrap"><iframe id="project-frame" title="نمایش پژوهش" allow="fullscreen; autoplay; clipboard-read; clipboard-write" allowfullscreen></iframe></div>
+  </dialog>
+
+  <footer><span>PazhuhLib</span><span>ساخته‌شده برای یادگیری و کنجکاوی</span></footer>
+</body>
+</html>
