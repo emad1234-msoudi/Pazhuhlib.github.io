@@ -2,7 +2,7 @@
   "version": 1,
   "projects": [
     {
-      "id": "atom",
+      "id": "test",
       "title": "آشنایی با اتم",
       "description": "یک نمونه‌ی آموزشی برای نمایش ساختار اتم و بررسی نحوه‌ی بارگذاری پروژه‌های HTML5.",
       "category": "science", 
