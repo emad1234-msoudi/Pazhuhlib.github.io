@@ -2,16 +2,6 @@
   "version": 1,
   "projects": [
     {
-      "id": "test",
-      "title": "آشنایی با اتم",
-      "description": "یک نمونه‌ی آموزشی برای نمایش ساختار اتم و بررسی نحوه‌ی بارگذاری پروژه‌های HTML5.",
-      "category": "science", 
-      "categoryLabel": "علوم",
-      "entry": "projects/test/index.html",
-      "icon": "⚛",
-      "tags": ["شیمی", "اتم", "نمونه"]
-    },
-    {
       "id": "burned_city",
       "title": "موزه مجازی سه‌بعدی شهر سوخته ایران",
       "description": "سفر به یکی از شگفت‌انگیزترین تمدن‌های باستانی ایران",
